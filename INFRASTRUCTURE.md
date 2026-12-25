@@ -43,7 +43,15 @@ cloudflared runs as a native **systemd service** (not Docker) so it can reach ho
 systemctl status cloudflared
 ```
 
-All public hostnames are configured in **Cloudflare Zero Trust → Networks → Tunnels → your tunnel → Public Hostnames**.
+The tunnel is remotely managed, and its ingress rules, DNS records and Access apps are defined as code in [`cloudflare/routes.yaml`](cloudflare/routes.yaml) and applied with OpenTofu. **Don't edit Public Hostnames in the dashboard**: the next apply reverts it. See [`cloudflare/README.md`](cloudflare/README.md).
+
+Routes point at `127.0.0.1:<port>`, never `localhost` (see the IPv6 gotcha under lajula.app). Admin tools without their own auth sit behind Cloudflare Access (`access: true`).
+
+Verify every route end to end (live tunnel config ↔ routes.yaml, origin, public URL):
+
+```
+./cloudflare/scripts/check-routes.py
+```
 
 ---
 
@@ -108,7 +116,7 @@ Container management UI with Swarm agent.
 | `portainer` | `portainer/portainer-ce:lts` | `agent_network`, `shared-network` | HTTPS on `127.0.0.1:9443` |
 | `agent`     | `portainer/agent:lts`        | `agent_network`                   | Global mode (all nodes)   |
 
-Cloudflare route: `portainer.setiady.com` → `localhost:9443` (HTTPS, no TLS verify)
+Cloudflare route: `portainer.setiady.com` → `https://127.0.0.1:9443` (HTTPS, no TLS verify)
 
 ---
 
@@ -121,7 +129,7 @@ Self-hosted Git + container registry (`localhost:3000`).
 | `gitea`    | `gitea/gitea:latest` | `shared-network`, `gitea-internal` | HTTP :3000, SSH :2222 |
 | `gitea-db` | `postgres:16-alpine` | `gitea-internal`                   | Internal only         |
 
-Cloudflare route: `gitea.setiady.com` → `localhost:3000`
+Cloudflare route: `gitea.setiady.com` → `127.0.0.1:3000`
 
 #### Resource Limits
 
@@ -143,7 +151,7 @@ Shared SMTP mail catcher for all app stacks in development/staging. Any service 
 |-----------|--------------------------|------------------|--------------------------|
 | `mailpit` | `axllent/mailpit:latest` | `shared-network` | Web :3025, SMTP :1025    |
 
-Cloudflare route: `mail.setiady.com` → `localhost:3025`
+Cloudflare route: `mailpit.setiady.com` → `127.0.0.1:3025` (behind Access)
 
 #### Resource Limits
 
@@ -194,7 +202,7 @@ docker run -d --restart unless-stopped \
 
 After editing only `glances.conf`, `docker restart glances` is enough — no need to recreate.
 
-Cloudflare route: `glances.setiady.com` → `http://glances:61208` (via shared-network)
+Cloudflare route: `glances.setiady.com` → `127.0.0.1:61208` (behind Access)
 
 ---
 
@@ -206,7 +214,7 @@ Cloudflare route: `glances.setiady.com` → `http://glances:61208` (via shared-n
 
 Port range: **8200–8299**. The image is nginx and listens on container port `80`, published on host `8200`.
 
-Cloudflare route: `lajula.app` → `localhost:8200`
+Cloudflare route: `lajula.app` → `127.0.0.1:8200`
 
 > **Gotcha:** Docker's Swarm ingress mesh binds the IPv6 wildcard but does not route IPv6. `curl http://localhost:8200` resolves to `::1` first and hangs with 0 bytes; `curl http://127.0.0.1:8200` returns 200. This affects **every** published Swarm port on this host, not just lajula.app — use `127.0.0.1` when testing locally.
 
@@ -223,7 +231,7 @@ Workflow automation platform backed by PostgreSQL.
 | `n8n`         | `n8nio/n8n:latest`   | `shared-network`, `n8n-internal` | 4000        |
 | `n8n-postgres`| `postgres:16-alpine` | `n8n-internal`                 | —           |
 
-Cloudflare route: `n8n.setiady.com` → `localhost:4000`
+Cloudflare route: `n8n.setiady.com` → `127.0.0.1:4000`
 
 #### Resource Limits
 
@@ -289,10 +297,10 @@ Full staging environment for the SugarRadar app.
 
 | Hostname                           | URL              | Service          |
 |------------------------------------|------------------|------------------|
-| `staging-sucrose.sugarradar.com`   | `localhost:8000` | sucrose API      |
-| `staging-glucose.sugarradar.com`   | `localhost:8001` | glucose frontend |
-| `staging-dbgate.sugarradar.com`    | `localhost:8002` | dbgate           |
-| `staging-asynqmon.sugarradar.com`  | `localhost:8003` | asynqmon         |
+| `staging-sucrose.sugarradar.com`   | `127.0.0.1:8000` | sucrose API      |
+| `staging-glucose.sugarradar.com`   | `127.0.0.1:8001` | glucose frontend |
+| `staging-dbgate.sugarradar.com`    | `127.0.0.1:8002` | dbgate (Access)  |
+| `staging-asynqmon.sugarradar.com`  | `127.0.0.1:8003` | asynqmon (Access)|
 
 #### Key Env Vars
 
@@ -370,10 +378,10 @@ docker exec -i sugarradar-production-postgres psql -U <user> -d <db> < backup_fi
 
 | Hostname                      | URL              | Service          |
 |-------------------------------|------------------|------------------|
-| `sucrose.sugarradar.com`      | `localhost:8100` | sucrose API      |
-| `glucose.sugarradar.com`      | `localhost:8101` | glucose frontend |
-| `prod-dbgate.sugarradar.com`  | `localhost:8102` | dbgate           |
-| `prod-asynqmon.sugarradar.com`| `localhost:8103` | asynqmon         |
+| `sucrose.sugarradar.com`      | `127.0.0.1:8100` | sucrose API      |
+| `sugarradar.com`              | `127.0.0.1:8101` | glucose frontend |
+| `dbgate.sugarradar.com`       | `127.0.0.1:8102` | dbgate (Access)  |
+| `asynqmon.sugarradar.com`     | `127.0.0.1:8103` | asynqmon (Access)|
 
 #### Key Env Vars
 
@@ -383,8 +391,8 @@ docker exec -i sugarradar-production-postgres psql -U <user> -d <db> < backup_fi
 | `POSTGRES_PORT` | `5432`                       |                                                   |
 | `POSTGRES_DB`   | `sugarradar`                 | Use a separate DB name from staging               |
 | `REDIS_ADDR`    | `sugarradar-production-redis:6379` | Must use container name                           |
-| `DBGATE_LOGIN`  | *(dbgate username)*          | Basic auth for prod-dbgate.sugarradar.com         |
-| `DBGATE_PASSWORD` | *(dbgate password)*        | Basic auth for prod-dbgate.sugarradar.com         |
+| `DBGATE_LOGIN`  | *(dbgate username)*          | Basic auth for dbgate.sugarradar.com         |
+| `DBGATE_PASSWORD` | *(dbgate password)*        | Basic auth for dbgate.sugarradar.com         |
 | `SMTP_HOST`     | *(real SMTP provider)*       | Do NOT use mailpit — use a real email provider    |
 | `SMTP_PORT`     | `587`                        |                                                   |
 | `AI_PROVIDER`   | `gemini`                     |                                                   |
@@ -646,7 +654,7 @@ window discards the old entries rather than duplicating them. It self-limits in 
 | Portainer     | `https://portainer.setiady.com` | Stack management             |
 | Gitea         | `https://gitea.setiady.com`     | Git + registry               |
 | Glances       | `https://glances.setiady.com`   | System monitoring            |
-| Mailpit       | `https://mail.setiady.com`      | Shared dev mail UI           |
+| Mailpit       | `https://mailpit.setiady.com`   | Shared dev mail UI (Access)  |
 | n8n           | `https://n8n.setiady.com`       | Workflow automation          |
 | lajula.app    | `https://lajula.app`            | lajula.app web service       |
 | Grafana       | `https://grafana.setiady.com`   | Log aggregation (Loki)       |
@@ -680,7 +688,7 @@ Shared log aggregation stack. Promtail auto-discovers all Docker containers and 
 | `observability-promtail` | 256 MB | 0.5 |
 | `observability-grafana`  | 256 MB | 0.5 |
 
-Cloudflare route: `grafana.setiady.com` → `localhost:9001`
+Cloudflare route: `grafana.setiady.com` → `127.0.0.1:9001`
 
 #### Key Env Vars
 
@@ -734,7 +742,7 @@ Lightweight host + Docker monitoring — the glances replacement. The **hub** (w
 | `beszel`       | 256 MB | 0.5 |
 | `beszel-agent` | 128 MB | —   |
 
-Cloudflare route: `beszel.setiady.com` → `localhost:9002`
+Cloudflare route: `beszel.setiady.com` → `127.0.0.1:9002`
 
 #### Setup
 
