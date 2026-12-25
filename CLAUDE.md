@@ -10,6 +10,7 @@ Docker Swarm stack definitions for a single-node Intel NUC homelab. Most stacks 
 - `shared-network` is an overlay network — all services that need Cloudflare Tunnel access must be on it
 - cloudflared runs as a **native systemd service** on the host, not as a Docker container
 - Because cloudflared is on the host, services exposed via Cloudflare Tunnel must have `ports:` mapped to the host — container-name DNS is not reachable from the host
+- Tunnel public hostnames, their DNS records and Cloudflare Access apps are code: `cloudflare/routes.yaml`, applied with OpenTofu (see `cloudflare/README.md`). Never edit Public Hostnames in the dashboard. Route services to `127.0.0.1:<port>`, not `localhost`. Admin tools without their own auth get `access: true`
 - Domain: `setiady.com`
 - Internal container registry: `localhost:3000` (Gitea)
 - **mailpit** is a shared infrastructure service — any app stack needing SMTP in staging/dev should use `SMTP_HOST=mailpit`, `SMTP_PORT=1025`
@@ -75,3 +76,4 @@ Whenever a service is added, removed, or changed, update **all** of the followin
 - **`INFRASTRUCTURE.md`** — port glossary, stack service table, Cloudflare routes, env vars
 - **`CLAUDE.md`** — port ownership table, key facts if anything structural changed
 - **`README.md`** — stack list if a compose file was added or removed
+- **`cloudflare/routes.yaml`** — if the service is exposed publicly (then `tofu apply` + `./cloudflare/scripts/check-routes.py`)

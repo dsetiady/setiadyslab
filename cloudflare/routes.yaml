@@ -1,0 +1,84 @@
+# Single source of truth for everything exposed through the Cloudflare Tunnel.
+#
+# Each route produces, via OpenTofu (see README.md in this directory):
+#   - an ingress rule on the tunnel (hostname -> service)
+#   - a proxied CNAME  <hostname> -> <tunnel-id>.cfargotunnel.com
+#   - a Cloudflare Access app in front of it, when `access: true`
+#
+# `service` is dialed by cloudflared on the HOST, so it must be a host-published
+# port. Always use 127.0.0.1, never localhost: Swarm's ingress mesh binds the
+# IPv6 wildcard but doesn't route it, so anything that resolves localhost to ::1
+# hangs (see INFRASTRUCTURE.md).
+#
+# `access: true` = only emails in var.access_allowed_emails can reach it. Use it
+# for anything without its own login, or that is an admin tool.
+#
+# Route order is ingress order. The catch-all 404 is appended automatically.
+
+zones:
+  - setiady.com
+  - sugarradar.com
+  - lajula.app
+
+routes:
+  # --- Infrastructure (setiady.com) ---
+  - hostname: ssh.setiady.com
+    service: ssh://127.0.0.1:22
+    # Turning Access on here changes how you log in over SSH (a browser login on
+    # first connect). Verify a fallback path first; see the CLAUDE.md network rules.
+    access: false
+  - hostname: portainer.setiady.com
+    service: https://127.0.0.1:9443
+    no_tls_verify: true
+    access: false
+  - hostname: gitea.setiady.com
+    service: http://127.0.0.1:3000
+    access: false
+  - hostname: mailpit.setiady.com
+    service: http://127.0.0.1:3025
+    access: true # no auth; holds every staging email (reset links, OTPs)
+  - hostname: glances.setiady.com
+    service: http://127.0.0.1:61208
+    access: true # no auth; full host process/FS view
+  - hostname: n8n.setiady.com
+    service: http://127.0.0.1:4000
+    access: false # own login; webhooks must stay publicly reachable
+  - hostname: grafana.setiady.com
+    service: http://127.0.0.1:9001
+    access: false
+  - hostname: beszel.setiady.com
+    service: http://127.0.0.1:9002
+    access: false
+
+  # --- SugarRadar staging ---
+  - hostname: staging-sucrose.sugarradar.com
+    service: http://127.0.0.1:8000
+    access: false
+  - hostname: staging-glucose.sugarradar.com
+    service: http://127.0.0.1:8001
+    access: false
+  - hostname: staging-dbgate.sugarradar.com
+    service: http://127.0.0.1:8002
+    access: true # staging dbgate has no LOGIN/PASSWORD set
+  - hostname: staging-asynqmon.sugarradar.com
+    service: http://127.0.0.1:8003
+    access: true # asynqmon has no auth
+
+  # --- SugarRadar production ---
+  - hostname: sucrose.sugarradar.com
+    service: http://127.0.0.1:8100
+    access: false
+  - hostname: sugarradar.com
+    service: http://127.0.0.1:8101
+    access: false
+  - hostname: dbgate.sugarradar.com
+    service: http://127.0.0.1:8102
+    access: true # has its own login, but it's a prod DB admin
+  - hostname: asynqmon.sugarradar.com
+    service: http://127.0.0.1:8103
+    access: true # asynqmon has no auth; can delete/retry prod jobs
+
+  # --- lajula.app ---
+  - hostname: lajula.app
+    service: http://127.0.0.1:8200
+    access: false

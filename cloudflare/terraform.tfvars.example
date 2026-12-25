@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored). Both IDs are inside the tunnel token in
+# /etc/systemd/system/cloudflared.service; scripts/generate-imports.sh prints them.
+account_id = "<account id>"
+tunnel_id  = "<tunnel id>"
+
+access_allowed_emails = ["you@example.com"]

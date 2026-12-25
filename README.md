@@ -21,6 +21,10 @@ Docker Swarm homelab running on a single Intel NUC, managed via Portainer. All e
 | [`docker-compose.observability.yaml`](docker-compose.observability.yaml)            | Loki + Grafana log aggregation       |
 | [`docker-compose.beszel.yaml`](docker-compose.beszel.yaml)                          | Beszel host + Docker monitoring      |
 
+## Cloudflare Tunnel
+
+Public hostnames, DNS and Access are managed as code in [`cloudflare/`](cloudflare/) (OpenTofu). Run `./cloudflare/scripts/check-routes.py` to verify every route end to end.
+
 ## Quick Reference
 
 - **Portainer:** `https://portainer.setiady.com`
