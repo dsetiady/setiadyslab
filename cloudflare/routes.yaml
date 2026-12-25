@@ -82,3 +82,16 @@ routes:
   - hostname: lajula.app
     service: http://127.0.0.1:8200
     access: false
+
+  # --- MataJaga staging ---
+  # The API and storage are called by connectors at the stores, which cannot
+  # pass an Access login. Both check a token or a signed link themselves.
+  - hostname: matajaga-staging.setiady.com
+    service: http://127.0.0.1:8301
+    access: false
+  - hostname: matajaga-staging-api.setiady.com
+    service: http://127.0.0.1:8300
+    access: false
+  - hostname: matajaga-staging-storage.setiady.com
+    service: http://127.0.0.1:8304
+    access: false

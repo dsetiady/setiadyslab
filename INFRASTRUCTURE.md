@@ -29,6 +29,8 @@ Single-node homelab running on an Intel NUC, managed via Docker Swarm. All exter
 | `shared-network`       | overlay (attachable, external) | Services reachable by cloudflared and cross-stack |
 | `sugarradar-internal`  | overlay                        | Internal sugarradar-staging services only         |
 | `sugarradar-production-internal` | overlay                   | Internal sugarradar-production services only      |
+| `matajaga-staging-internal` | overlay                   | Internal matajaga-staging services only           |
+| `matajaga-site`        | overlay                        | The pretend store site; not connected to MataJaga |
 | `gitea-internal`       | overlay                        | Internal Gitea + DB only                          |
 | `n8n-internal`         | overlay                        | Internal n8n + DB only                            |
 | `agent_network`        | overlay                        | Portainer agent communication                     |
@@ -68,6 +70,7 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 8000–8099 | SugarRadar Staging                                           |
 | 8100–8199 | SugarRadar Production                                        |
 | 8200–8299 | lajula.app                                                   |
+| 8300–8399 | MataJaga Staging                                             |
 | 9000–9099 | Ops tools *(portainer stays at 9443 — standard portainer port)* |
 
 ### Host-Exposed Ports
@@ -89,6 +92,11 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 8102      | 3000           | `sugarradar-production-dbgate` DB admin     | sugarradar-production |
 | 8103      | 8080           | `sugarradar-production-asynqmon`            | sugarradar-production |
 | 8200      | 80             | `lajuladotapp` web service            | lajuladotapp       |
+| 8300      | 8080           | `matajaga-staging-api`                | matajaga-staging   |
+| 8301      | 80             | `matajaga-staging-web`                | matajaga-staging   |
+| 8302      | 3000           | `matajaga-staging-dbgate` DB admin    | matajaga-staging   |
+| 8303      | 8080           | `matajaga-staging-asynqmon`           | matajaga-staging   |
+| 8304      | 9010           | `matajaga-staging-storage` video (S3) | matajaga-staging   |
 | 9001      | 3000           | `observability-grafana` log dashboard | observability      |
 | 9002      | 8090           | `beszel` monitoring dashboard         | beszel             |
 
@@ -100,6 +108,9 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 6379           | `sugarradar-staging-redis`    | `sugarradar-internal` network      |
 | 5432           | `sugarradar-production-postgres`    | `sugarradar-production-internal` network |
 | 6379           | `sugarradar-production-redis`       | `sugarradar-production-internal` network |
+| 5432           | `matajaga-staging-postgres`   | `matajaga-staging-internal` network |
+| 6379           | `matajaga-staging-redis`      | `matajaga-staging-internal` network |
+| 8554           | `matajaga-site-cctv` (RTSP)   | `matajaga-site` network       |
 | 5432           | `gitea-db`                    | `gitea-internal` network      |
 | 5432           | `n8n-postgres`                | `n8n-internal` network        |
 
@@ -755,6 +766,76 @@ The agent reports host CPU / mem / disk / network **and sensors** — including 
 
 ---
 
+### 12. MataJaga Staging (`docker-compose.matajaga-staging.yaml`)
+
+CCTV analytics. The cameras and the connector are a separate stack, [MataJaga Site](#13-matajaga-site-docker-composematajaga-siteyaml). Images come from the MataJaga repo: `make push-images VERSION=x.y.z`.
+
+#### Services
+
+| Container                       | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network(s)                                    | Port (host) | Memory | CPU |
+|---------------------------------|-------------------------------------|-----------------------------------------------|-------------|--------|-----|
+| `matajaga-staging-api`          | `api:0.0.1`                         | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
+| `matajaga-staging-worker`       | `api-worker:0.0.1`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
+| `matajaga-staging-scheduler`    | `api-scheduler:0.0.1`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
+| `matajaga-staging-web`          | `web:0.0.1`                         | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
+| `matajaga-staging-vision`       | `vision:0.0.1`                      | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
+| `matajaga-staging-storage-init` | `storage-init:0.0.1` (runs once)    | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
+| `matajaga-staging-storage`      | `rustfs/rustfs:1.1.0`               | `shared-network`, `matajaga-staging-internal` | 8304        | 1 GB   | 2.0 |
+| `matajaga-staging-postgres`     | `postgres:18-alpine`                | `matajaga-staging-internal`                   | —           | 512 MB | 1.0 |
+| `matajaga-staging-redis`        | `redis:8.8-alpine`                  | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
+| `matajaga-staging-dbgate`       | `dbgate/dbgate:7.1.9`               | `shared-network`, `matajaga-staging-internal` | 8302        | 256 MB | 0.5 |
+| `matajaga-staging-asynqmon`     | `hibiken/asynqmon:0.7.2`            | `shared-network`, `matajaga-staging-internal` | 8303        | 128 MB | 0.5 |
+
+#### Cloudflare Routes
+
+Declared in `cloudflare/routes.yaml`. The API and storage must stay without Access: the connector at a store cannot pass a browser login.
+
+| Hostname                               | URL              | Service       |
+|----------------------------------------|------------------|---------------|
+| `matajaga-staging.setiady.com`         | `127.0.0.1:8301` | web           |
+| `matajaga-staging-api.setiady.com`     | `127.0.0.1:8300` | API           |
+| `matajaga-staging-storage.setiady.com` | `127.0.0.1:8304` | video storage |
+
+asynqmon has no login, so it has no public route; open `http://<NUC IP>:8303` at home.
+
+#### Key Env Vars
+
+| Variable | Example Value | Notes |
+|----------|---------------|-------|
+| `WEB_URL`, `API_URL`, `STORAGE_URL` | the three hostnames above, with `https://` | No slash at the end |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `matajaga` | |
+| `JWT_SECRET`, `VISION_WORKER_TOKEN` | *(random, 64 characters)* | |
+| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | *(random)* | |
+| `DBGATE_LOGIN`, `DBGATE_PASSWORD` | | |
+| `FOOTAGE_RETENTION` | `6h` | About 28 GB per camera per day, so 6 hours of two cameras is about 14 GB |
+
+#### First Start
+
+1. Deploy the stack and apply the three Cloudflare routes.
+2. Open the web app and sign up. The code arrives in Mailpit.
+3. Create a store and add a connector on **Cameras and CCTV**. Its code goes into the site stack below.
+
+---
+
+### 13. MataJaga Site (`docker-compose.matajaga-site.yaml`)
+
+A pretend store: two fake cameras and the real connector. It has its own network and reaches MataJaga only through the public addresses, like a customer's site would. No ports, no Cloudflare route.
+
+| Container                 | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network         | Memory | CPU |
+|---------------------------|--------------------------------------------------|-----------------|--------|-----|
+| `matajaga-site-connector` | `connector:0.0.1`                                | `matajaga-site` | 512 MB | 1.0 |
+| `matajaga-site-cctv`      | `cctv-sim:0.0.1`                                 | `matajaga-site` | 256 MB | 0.5 |
+
+| Variable          | Example Value                              | Notes |
+|-------------------|--------------------------------------------|-------|
+| `API_URL`         | `https://matajaga-staging-api.setiady.com` | No slash at the end |
+| `MJ_PAIRING_CODE` |                                            | From the web app, needed once. Until it is set, the connector keeps restarting |
+| `REGISTRY`        | `gitea.setiady.com`                        | Only when the site runs on another machine |
+
+The video leaves through the internet connection and comes back in: about 5 Mbps up and down, all day, for the two cameras. Stop this stack when you are not testing.
+
+---
+
 ## Stack Deployment Order
 
 When setting up from scratch, deploy in this order:
@@ -772,3 +853,4 @@ When setting up from scratch, deploy in this order:
 11. Deploy **sugarradar-production**
 12. Deploy **sugarradar-gh-runner** (standalone `docker compose up -d` — not a Swarm stack)
 13. Deploy **beszel** (hub as Swarm stack; agent as standalone `docker run` — not a Swarm stack)
+14. Deploy **matajaga-staging**, then **matajaga-site**

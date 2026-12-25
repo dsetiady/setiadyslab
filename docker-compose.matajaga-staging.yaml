@@ -1,0 +1,273 @@
+# MataJaga staging. Every ${VARIABLE} is set in Portainer.
+#
+# This is MataJaga itself. The store site, with its cameras and connector, is
+# docker-compose.matajaga-site.yaml and comes in through the public addresses.
+
+x-matajaga-api: &matajaga-api
+  restart: unless-stopped
+  environment: &matajaga-api-env
+    APP_ENV: production
+    APP_NAME: MataJaga Staging
+    PORT: "8080"
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    LOG_FORMAT: json
+    SEED_TEST_DATA: "false"
+    POSTGRES_HOST: matajaga-staging-postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_SSLMODE: disable
+    REDIS_ADDR: matajaga-staging-redis:6379
+    JWT_SECRET: ${JWT_SECRET}
+    VISION_WORKER_TOKEN: ${VISION_WORKER_TOKEN}
+    FOOTAGE_RETENTION: ${FOOTAGE_RETENTION:-6h}
+    CORS_ALLOWED_ORIGINS: ${WEB_URL}
+    SPACES_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+    SPACES_SECRET_KEY: ${STORAGE_SECRET_KEY}
+    SPACES_REGION: us-east-1
+    SPACES_BUCKET: matajaga
+    SPACES_PRIVATE_BUCKET: matajaga-private
+    SPACES_USE_PATH_STYLE: "true"
+    # The API talks to the storage directly; browsers get links to its public name.
+    SPACES_ENDPOINT: http://matajaga-staging-storage:9010
+    SPACES_PUBLIC_ENDPOINT: ${STORAGE_URL}
+    SPACES_CDN_URL: ${STORAGE_URL}/matajaga
+    SMTP_HOST: mailpit
+    SMTP_PORT: "1025"
+  depends_on:
+    - matajaga-staging-postgres
+    - matajaga-staging-redis
+    - matajaga-staging-storage
+  networks:
+    - shared-network
+    - matajaga-staging-internal
+
+services:
+  matajaga-staging-api:
+    <<: *matajaga-api
+    image: localhost:3000/kodekudotapp/matajaga/api:0.0.1
+    container_name: matajaga-staging-api
+    ports:
+      - "8300:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "2.0"
+
+  matajaga-staging-worker:
+    <<: *matajaga-api
+    image: localhost:3000/kodekudotapp/matajaga/api-worker:0.0.1
+    container_name: matajaga-staging-worker
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "2.0"
+
+  # Exactly one: a second one would run every scheduled task twice.
+  matajaga-staging-scheduler:
+    <<: *matajaga-api
+    image: localhost:3000/kodekudotapp/matajaga/api-scheduler:0.0.1
+    container_name: matajaga-staging-scheduler
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 256M
+          cpus: "1.0"
+
+  matajaga-staging-web:
+    image: localhost:3000/kodekudotapp/matajaga/web:0.0.1
+    container_name: matajaga-staging-web
+    restart: unless-stopped
+    ports:
+      - "8301:80"
+    environment:
+      API_BASE_URL: ${API_URL}/api
+      CSP_CONNECT_SRC_EXTRA: ${STORAGE_URL}
+      CSP_IMG_SRC_EXTRA: ${STORAGE_URL}
+    networks:
+      - shared-network
+      - matajaga-staging-internal
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  # AI worker: detects and tracks people in the recorded footage, on the CPU.
+  matajaga-staging-vision:
+    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.1
+    restart: unless-stopped
+    environment:
+      MJ_API_URL: http://matajaga-staging-api:8080/api
+      MJ_WORKER_TOKEN: ${VISION_WORKER_TOKEN}
+      # Keeps footage inside this machine instead of out through Cloudflare and back.
+      MJ_STORAGE_URL: http://matajaga-staging-storage:9010
+    volumes:
+      - matajaga-staging-vision-models:/models
+    depends_on:
+      - matajaga-staging-api
+    networks:
+      - matajaga-staging-internal
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 2G
+          cpus: "6.0"
+
+  matajaga-staging-postgres:
+    image: postgres:18-alpine
+    container_name: matajaga-staging-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Postgres 18+ images keep data under /var/lib/postgresql/<major>/docker.
+      - matajaga-staging-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - matajaga-staging-internal
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+  matajaga-staging-redis:
+    image: redis:8.8-alpine
+    container_name: matajaga-staging-redis
+    restart: unless-stopped
+    command: redis-server --appendonly no --maxmemory 200mb --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - matajaga-staging-redis-data:/data
+    networks:
+      - matajaga-staging-internal
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  # Video storage (S3 compatible). Footage opens only through signed links.
+  matajaga-staging-storage:
+    image: rustfs/rustfs:1.1.0
+    container_name: matajaga-staging-storage
+    restart: unless-stopped
+    ports:
+      - "8304:9010"
+    environment:
+      RUSTFS_ADDRESS: ":9010"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY}
+    volumes:
+      - matajaga-staging-storage-data:/data
+    networks:
+      - shared-network
+      - matajaga-staging-internal
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "2.0"
+
+  # Runs once per deploy: creates the buckets, then stays stopped.
+  matajaga-staging-storage-init:
+    image: localhost:3000/kodekudotapp/matajaga/storage-init:0.0.1
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+      STORAGE_ENDPOINT: http://matajaga-staging-storage:9010
+      STORAGE_CORS_ORIGINS: ${WEB_URL}
+    depends_on:
+      - matajaga-staging-storage
+    networks:
+      - matajaga-staging-internal
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  matajaga-staging-dbgate:
+    image: dbgate/dbgate:7.1.9
+    container_name: matajaga-staging-dbgate
+    restart: unless-stopped
+    ports:
+      - "8302:3000"
+    environment:
+      LOGIN: ${DBGATE_LOGIN}
+      PASSWORD: ${DBGATE_PASSWORD}
+      CONNECTIONS: pg1,redis1
+      LABEL_pg1: MataJaga Staging PG
+      SERVER_pg1: matajaga-staging-postgres
+      PORT_pg1: "5432"
+      USER_pg1: ${POSTGRES_USER}
+      PASSWORD_pg1: ${POSTGRES_PASSWORD}
+      DATABASE_pg1: ${POSTGRES_DB}
+      ENGINE_pg1: postgres@dbgate-plugin-postgres
+      LABEL_redis1: MataJaga Staging Redis
+      URL_redis1: redis://matajaga-staging-redis:6379
+      ENGINE_redis1: redis@dbgate-plugin-redis
+    depends_on:
+      - matajaga-staging-postgres
+      - matajaga-staging-redis
+    networks:
+      - shared-network
+      - matajaga-staging-internal
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  matajaga-staging-asynqmon:
+    image: hibiken/asynqmon:0.7.2
+    container_name: matajaga-staging-asynqmon
+    restart: unless-stopped
+    ports:
+      - "8303:8080"
+    environment:
+      REDIS_ADDR: matajaga-staging-redis:6379
+    depends_on:
+      - matajaga-staging-redis
+    networks:
+      - shared-network
+      - matajaga-staging-internal
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
+
+volumes:
+  matajaga-staging-postgres-data:
+  matajaga-staging-redis-data:
+  matajaga-staging-storage-data:
+  matajaga-staging-vision-models:
+
+networks:
+  shared-network:
+    external: true
+  matajaga-staging-internal:
+    driver: overlay

@@ -20,6 +20,8 @@ Docker Swarm homelab running on a single Intel NUC, managed via Portainer. All e
 | [`docker-compose.sugarradar-gh-runner.yaml`](docker-compose.sugarradar-gh-runner.yaml) | Self-hosted GitHub Actions runner for sugarradar (lifecycle owned by [`systemd/`](systemd/)) |
 | [`docker-compose.observability.yaml`](docker-compose.observability.yaml)            | Loki + Grafana log aggregation       |
 | [`docker-compose.beszel.yaml`](docker-compose.beszel.yaml)                          | Beszel host + Docker monitoring      |
+| [`docker-compose.matajaga-staging.yaml`](docker-compose.matajaga-staging.yaml)      | MataJaga staging environment |
+| [`docker-compose.matajaga-site.yaml`](docker-compose.matajaga-site.yaml)            | Pretend store site for MataJaga: fake cameras and a connector |
 
 ## Cloudflare Tunnel
 
