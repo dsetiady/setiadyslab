@@ -21,7 +21,13 @@ services:
       MJ_SOURCES: >-
         [
         {"key":"cashier","label":"Cashier lanes (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/cashier"},
-        {"key":"cafe","label":"Cafe counter (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/cafe"}
+        {"key":"cafe","label":"Cafe counter (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/cafe"},
+        {"key":"camera3","label":"Spare camera 3 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera3"},
+        {"key":"camera4","label":"Spare camera 4 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera4"},
+        {"key":"camera5","label":"Spare camera 5 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera5"},
+        {"key":"camera6","label":"Spare camera 6 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera6"},
+        {"key":"camera7","label":"Spare camera 7 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera7"},
+        {"key":"camera8","label":"Spare camera 8 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera8"}
         ]
       TZ: Asia/Jakarta
     volumes:
@@ -42,8 +48,9 @@ services:
 
   # Loops two sample videos as RTSP cameras. To swap one while it runs, upload
   # cashier.mp4 or cafe.mp4 to the matajaga-site-videos volume in Portainer.
+  # The spare cameras are off until camera3.mp4 to camera8.mp4 are there.
   matajaga-site-cctv:
-    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.3
+    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.4
     container_name: matajaga-site-cctv
     restart: unless-stopped
     volumes:
