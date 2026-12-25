@@ -46,7 +46,7 @@ x-matajaga-api: &matajaga-api
 services:
   matajaga-staging-api:
     <<: *matajaga-api
-    image: localhost:3000/kodekudotapp/matajaga/api:0.0.1
+    image: localhost:3000/kodekudotapp/matajaga/api:0.0.2
     container_name: matajaga-staging-api
     ports:
       - "8300:8080"
@@ -58,7 +58,7 @@ services:
 
   matajaga-staging-worker:
     <<: *matajaga-api
-    image: localhost:3000/kodekudotapp/matajaga/api-worker:0.0.1
+    image: localhost:3000/kodekudotapp/matajaga/api-worker:0.0.2
     container_name: matajaga-staging-worker
     deploy:
       resources:
@@ -69,7 +69,7 @@ services:
   # Exactly one: a second one would run every scheduled task twice.
   matajaga-staging-scheduler:
     <<: *matajaga-api
-    image: localhost:3000/kodekudotapp/matajaga/api-scheduler:0.0.1
+    image: localhost:3000/kodekudotapp/matajaga/api-scheduler:0.0.2
     container_name: matajaga-staging-scheduler
     deploy:
       replicas: 1
@@ -79,7 +79,7 @@ services:
           cpus: "1.0"
 
   matajaga-staging-web:
-    image: localhost:3000/kodekudotapp/matajaga/web:0.0.1
+    image: localhost:3000/kodekudotapp/matajaga/web:0.0.2
     container_name: matajaga-staging-web
     restart: unless-stopped
     ports:
@@ -99,7 +99,7 @@ services:
 
   # AI worker: detects and tracks people in the recorded footage, on the CPU.
   matajaga-staging-vision:
-    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.1
+    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.2
     restart: unless-stopped
     environment:
       MJ_API_URL: http://matajaga-staging-api:8080/api
@@ -189,7 +189,7 @@ services:
 
   # Runs once per deploy: creates the buckets, then stays stopped.
   matajaga-staging-storage-init:
-    image: localhost:3000/kodekudotapp/matajaga/storage-init:0.0.1
+    image: localhost:3000/kodekudotapp/matajaga/storage-init:0.0.2
     environment:
       AWS_ACCESS_KEY_ID: ${MATAJAGA_STAGING_STORAGE_ACCESS_KEY:?is not set in the stack environment}
       AWS_SECRET_ACCESS_KEY: ${MATAJAGA_STAGING_STORAGE_SECRET_KEY:?is not set in the stack environment}

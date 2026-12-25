@@ -9,7 +9,7 @@
 services:
   # Stops with an error, and retries, until MATAJAGA_SITE_PAIRING_CODE holds a code from the web app.
   matajaga-site-connector:
-    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/connector:0.0.1
+    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/connector:0.0.2
     container_name: matajaga-site-connector
     restart: unless-stopped
     environment:
@@ -42,7 +42,7 @@ services:
 
   # Loops two sample videos as RTSP cameras.
   matajaga-site-cctv:
-    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.1
+    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.2
     container_name: matajaga-site-cctv
     restart: unless-stopped
     networks:
