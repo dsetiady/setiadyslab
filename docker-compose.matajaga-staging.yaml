@@ -1,4 +1,4 @@
-# MataJaga staging. Every ${VARIABLE} is set in Portainer.
+# MataJaga staging. Every ${MATAJAGA_STAGING_...} is set in Portainer.
 #
 # This is MataJaga itself. The store site, with its cameras and connector, is
 # docker-compose.matajaga-site.yaml and comes in through the public addresses.
@@ -9,30 +9,30 @@ x-matajaga-api: &matajaga-api
     APP_ENV: production
     APP_NAME: MataJaga Staging
     PORT: "8080"
-    LOG_LEVEL: ${LOG_LEVEL:-info}
+    LOG_LEVEL: ${MATAJAGA_STAGING_LOG_LEVEL:-info}
     LOG_FORMAT: json
     SEED_TEST_DATA: "false"
     POSTGRES_HOST: matajaga-staging-postgres
     POSTGRES_PORT: "5432"
-    POSTGRES_USER: ${POSTGRES_USER}
-    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_USER: ${MATAJAGA_STAGING_POSTGRES_USER:?is not set in the stack environment}
+    POSTGRES_PASSWORD: ${MATAJAGA_STAGING_POSTGRES_PASSWORD:?is not set in the stack environment}
+    POSTGRES_DB: ${MATAJAGA_STAGING_POSTGRES_DB:?is not set in the stack environment}
     POSTGRES_SSLMODE: disable
     REDIS_ADDR: matajaga-staging-redis:6379
-    JWT_SECRET: ${JWT_SECRET}
-    VISION_WORKER_TOKEN: ${VISION_WORKER_TOKEN}
-    FOOTAGE_RETENTION: ${FOOTAGE_RETENTION:-6h}
-    CORS_ALLOWED_ORIGINS: ${WEB_URL}
-    SPACES_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
-    SPACES_SECRET_KEY: ${STORAGE_SECRET_KEY}
+    JWT_SECRET: ${MATAJAGA_STAGING_JWT_SECRET:?is not set in the stack environment}
+    VISION_WORKER_TOKEN: ${MATAJAGA_STAGING_VISION_WORKER_TOKEN:?is not set in the stack environment}
+    FOOTAGE_RETENTION: ${MATAJAGA_STAGING_FOOTAGE_RETENTION:-6h}
+    CORS_ALLOWED_ORIGINS: ${MATAJAGA_STAGING_WEB_URL:?is not set in the stack environment}
+    SPACES_ACCESS_KEY: ${MATAJAGA_STAGING_STORAGE_ACCESS_KEY:?is not set in the stack environment}
+    SPACES_SECRET_KEY: ${MATAJAGA_STAGING_STORAGE_SECRET_KEY:?is not set in the stack environment}
     SPACES_REGION: us-east-1
     SPACES_BUCKET: matajaga
     SPACES_PRIVATE_BUCKET: matajaga-private
     SPACES_USE_PATH_STYLE: "true"
     # The API talks to the storage directly; browsers get links to its public name.
     SPACES_ENDPOINT: http://matajaga-staging-storage:9010
-    SPACES_PUBLIC_ENDPOINT: ${STORAGE_URL}
-    SPACES_CDN_URL: ${STORAGE_URL}/matajaga
+    SPACES_PUBLIC_ENDPOINT: ${MATAJAGA_STAGING_STORAGE_URL:?is not set in the stack environment}
+    SPACES_CDN_URL: ${MATAJAGA_STAGING_STORAGE_URL:?is not set in the stack environment}/matajaga
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
   depends_on:
@@ -85,9 +85,9 @@ services:
     ports:
       - "8301:80"
     environment:
-      API_BASE_URL: ${API_URL}/api
-      CSP_CONNECT_SRC_EXTRA: ${STORAGE_URL}
-      CSP_IMG_SRC_EXTRA: ${STORAGE_URL}
+      API_BASE_URL: ${MATAJAGA_STAGING_API_URL:?is not set in the stack environment}/api
+      CSP_CONNECT_SRC_EXTRA: ${MATAJAGA_STAGING_STORAGE_URL:?is not set in the stack environment}
+      CSP_IMG_SRC_EXTRA: ${MATAJAGA_STAGING_STORAGE_URL:?is not set in the stack environment}
     networks:
       - shared-network
       - matajaga-staging-internal
@@ -103,7 +103,7 @@ services:
     restart: unless-stopped
     environment:
       MJ_API_URL: http://matajaga-staging-api:8080/api
-      MJ_WORKER_TOKEN: ${VISION_WORKER_TOKEN}
+      MJ_WORKER_TOKEN: ${MATAJAGA_STAGING_VISION_WORKER_TOKEN:?is not set in the stack environment}
       # Keeps footage inside this machine instead of out through Cloudflare and back.
       MJ_STORAGE_URL: http://matajaga-staging-storage:9010
     volumes:
@@ -124,14 +124,14 @@ services:
     container_name: matajaga-staging-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${MATAJAGA_STAGING_POSTGRES_USER:?is not set in the stack environment}
+      POSTGRES_PASSWORD: ${MATAJAGA_STAGING_POSTGRES_PASSWORD:?is not set in the stack environment}
+      POSTGRES_DB: ${MATAJAGA_STAGING_POSTGRES_DB:?is not set in the stack environment}
     volumes:
       # Postgres 18+ images keep data under /var/lib/postgresql/<major>/docker.
       - matajaga-staging-postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${MATAJAGA_STAGING_POSTGRES_USER:?is not set in the stack environment} -d ${MATAJAGA_STAGING_POSTGRES_DB:?is not set in the stack environment}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -174,8 +174,8 @@ services:
     environment:
       RUSTFS_ADDRESS: ":9010"
       RUSTFS_CONSOLE_ENABLE: "false"
-      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
-      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY}
+      RUSTFS_ACCESS_KEY: ${MATAJAGA_STAGING_STORAGE_ACCESS_KEY:?is not set in the stack environment}
+      RUSTFS_SECRET_KEY: ${MATAJAGA_STAGING_STORAGE_SECRET_KEY:?is not set in the stack environment}
     volumes:
       - matajaga-staging-storage-data:/data
     networks:
@@ -191,11 +191,11 @@ services:
   matajaga-staging-storage-init:
     image: localhost:3000/kodekudotapp/matajaga/storage-init:0.0.1
     environment:
-      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
-      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+      AWS_ACCESS_KEY_ID: ${MATAJAGA_STAGING_STORAGE_ACCESS_KEY:?is not set in the stack environment}
+      AWS_SECRET_ACCESS_KEY: ${MATAJAGA_STAGING_STORAGE_SECRET_KEY:?is not set in the stack environment}
       AWS_DEFAULT_REGION: us-east-1
       STORAGE_ENDPOINT: http://matajaga-staging-storage:9010
-      STORAGE_CORS_ORIGINS: ${WEB_URL}
+      STORAGE_CORS_ORIGINS: ${MATAJAGA_STAGING_WEB_URL:?is not set in the stack environment}
     depends_on:
       - matajaga-staging-storage
     networks:
@@ -216,15 +216,15 @@ services:
     ports:
       - "8302:3000"
     environment:
-      LOGIN: ${DBGATE_LOGIN}
-      PASSWORD: ${DBGATE_PASSWORD}
+      LOGIN: ${MATAJAGA_STAGING_DBGATE_LOGIN:?is not set in the stack environment}
+      PASSWORD: ${MATAJAGA_STAGING_DBGATE_PASSWORD:?is not set in the stack environment}
       CONNECTIONS: pg1,redis1
       LABEL_pg1: MataJaga Staging PG
       SERVER_pg1: matajaga-staging-postgres
       PORT_pg1: "5432"
-      USER_pg1: ${POSTGRES_USER}
-      PASSWORD_pg1: ${POSTGRES_PASSWORD}
-      DATABASE_pg1: ${POSTGRES_DB}
+      USER_pg1: ${MATAJAGA_STAGING_POSTGRES_USER:?is not set in the stack environment}
+      PASSWORD_pg1: ${MATAJAGA_STAGING_POSTGRES_PASSWORD:?is not set in the stack environment}
+      DATABASE_pg1: ${MATAJAGA_STAGING_POSTGRES_DB:?is not set in the stack environment}
       ENGINE_pg1: postgres@dbgate-plugin-postgres
       LABEL_redis1: MataJaga Staging Redis
       URL_redis1: redis://matajaga-staging-redis:6379

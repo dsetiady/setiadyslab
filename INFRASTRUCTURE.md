@@ -802,12 +802,12 @@ asynqmon has no login, so it has no public route; open `http://<NUC IP>:8303` at
 
 | Variable | Example Value | Notes |
 |----------|---------------|-------|
-| `WEB_URL`, `API_URL`, `STORAGE_URL` | the three hostnames above, with `https://` | No slash at the end |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `matajaga` | |
-| `JWT_SECRET`, `VISION_WORKER_TOKEN` | *(random, 64 characters)* | |
-| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | *(random)* | |
-| `DBGATE_LOGIN`, `DBGATE_PASSWORD` | | |
-| `FOOTAGE_RETENTION` | `6h` | About 28 GB per camera per day, so 6 hours of two cameras is about 14 GB |
+| `MATAJAGA_STAGING_WEB_URL`, `MATAJAGA_STAGING_API_URL`, `MATAJAGA_STAGING_STORAGE_URL` | the three hostnames above, with `https://` | No slash at the end |
+| `MATAJAGA_STAGING_POSTGRES_USER`, `MATAJAGA_STAGING_POSTGRES_PASSWORD`, `MATAJAGA_STAGING_POSTGRES_DB` | `matajaga` | |
+| `MATAJAGA_STAGING_JWT_SECRET`, `MATAJAGA_STAGING_VISION_WORKER_TOKEN` | *(random, 64 characters)* | |
+| `MATAJAGA_STAGING_STORAGE_ACCESS_KEY`, `MATAJAGA_STAGING_STORAGE_SECRET_KEY` | *(random)* | |
+| `MATAJAGA_STAGING_DBGATE_LOGIN`, `MATAJAGA_STAGING_DBGATE_PASSWORD` | | |
+| `MATAJAGA_STAGING_FOOTAGE_RETENTION` | `6h` | About 28 GB per camera per day, so 6 hours of two cameras is about 14 GB |
 
 #### First Start
 
@@ -828,9 +828,9 @@ A pretend store: two fake cameras and the real connector. It has its own network
 
 | Variable          | Example Value                              | Notes |
 |-------------------|--------------------------------------------|-------|
-| `API_URL`         | `https://matajaga-staging-api.setiady.com` | No slash at the end |
-| `MJ_PAIRING_CODE` |                                            | From the web app, needed once. Until it is set, the connector keeps restarting |
-| `REGISTRY`        | `gitea.setiady.com`                        | Only when the site runs on another machine |
+| `MATAJAGA_SITE_API_URL`         | `https://matajaga-staging-api.setiady.com` | No slash at the end |
+| `MATAJAGA_SITE_PAIRING_CODE` |                                            | From the web app, needed once. Until it is set, the connector keeps restarting |
+| `MATAJAGA_SITE_REGISTRY`        | `gitea.setiady.com`                        | Only when the site runs on another machine |
 
 The video leaves through the internet connection and comes back in: about 5 Mbps up and down, all day, for the two cameras. Stop this stack when you are not testing.
 

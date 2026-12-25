@@ -7,15 +7,15 @@
 # own addresses in MJ_SOURCES.
 
 services:
-  # Stops with an error, and retries, until MJ_PAIRING_CODE holds a code from the web app.
+  # Stops with an error, and retries, until MATAJAGA_SITE_PAIRING_CODE holds a code from the web app.
   matajaga-site-connector:
-    image: ${REGISTRY:-localhost:3000}/kodekudotapp/matajaga/connector:0.0.1
+    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/connector:0.0.1
     container_name: matajaga-site-connector
     restart: unless-stopped
     environment:
-      MJ_API_URL: ${API_URL}/api
+      MJ_API_URL: ${MATAJAGA_SITE_API_URL:?is not set in the stack environment}/api
       MJ_NAME: Staging site
-      MJ_PAIRING_CODE: ${MJ_PAIRING_CODE:-}
+      MJ_PAIRING_CODE: ${MATAJAGA_SITE_PAIRING_CODE:-}
       # Video waits here while the connection is down: about 4 hours of two cameras.
       MJ_SPOOL_MAX_GB: "10"
       MJ_SOURCES: >-
@@ -42,7 +42,7 @@ services:
 
   # Loops two sample videos as RTSP cameras.
   matajaga-site-cctv:
-    image: ${REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.1
+    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.1
     container_name: matajaga-site-cctv
     restart: unless-stopped
     networks:
