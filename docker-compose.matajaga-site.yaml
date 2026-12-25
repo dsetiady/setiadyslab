@@ -40,21 +40,26 @@ services:
           memory: 512M
           cpus: "1.0"
 
-  # Loops two sample videos as RTSP cameras.
+  # Loops two sample videos as RTSP cameras. To swap one while it runs, upload
+  # cashier.mp4 or cafe.mp4 to the matajaga-site-videos volume in Portainer.
   matajaga-site-cctv:
-    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.2
+    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.3
     container_name: matajaga-site-cctv
     restart: unless-stopped
+    volumes:
+      - matajaga-site-videos:/videos
     networks:
       - matajaga-site
     deploy:
       resources:
         limits:
-          memory: 256M
-          cpus: "0.5"
+          # Enough to convert a 4K phone video.
+          memory: 1G
+          cpus: "2.0"
 
 volumes:
   matajaga-site-connector-data:
+  matajaga-site-videos:
 
 networks:
   matajaga-site:

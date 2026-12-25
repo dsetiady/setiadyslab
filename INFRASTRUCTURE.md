@@ -824,13 +824,15 @@ A pretend store: two fake cameras and the real connector. It has its own network
 | Container                 | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network         | Memory | CPU |
 |---------------------------|--------------------------------------------------|-----------------|--------|-----|
 | `matajaga-site-connector` | `connector:0.0.2`                                | `matajaga-site` | 512 MB | 1.0 |
-| `matajaga-site-cctv`      | `cctv-sim:0.0.2`                                 | `matajaga-site` | 256 MB | 0.5 |
+| `matajaga-site-cctv`      | `cctv-sim:0.0.3`                                 | `matajaga-site` | 1 GB   | 2.0 |
 
 | Variable          | Example Value                              | Notes |
 |-------------------|--------------------------------------------|-------|
 | `MATAJAGA_SITE_API_URL`         | `https://matajaga-staging-api.setiady.com` | No slash at the end |
 | `MATAJAGA_SITE_PAIRING_CODE` |                                            | From the web app, needed once. Until it is set, the connector keeps restarting |
 | `MATAJAGA_SITE_REGISTRY`        | `gitea.setiady.com`                        | Only when the site runs on another machine |
+
+To change a video while everything runs, open **Volumes > matajaga-site_matajaga-site-videos > Browse** in Portainer and upload `cashier.mp4` or `cafe.mp4` (.mov and .mkv work too; under 100 MB, because Cloudflare refuses more). It is converted and then played. Delete the file to get the sample back. Redraw the camera's zones afterwards.
 
 The video leaves through the internet connection and comes back in: about 5 Mbps up and down, all day, for the two cameras. Stop this stack when you are not testing.
 
