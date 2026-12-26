@@ -97,6 +97,7 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 8302      | 3000           | `matajaga-staging-dbgate` DB admin    | matajaga-staging   |
 | 8303      | 8080           | `matajaga-staging-asynqmon`           | matajaga-staging   |
 | 8304      | 9010           | `matajaga-staging-storage` video (S3) | matajaga-staging   |
+| 8305      | 8080           | `matajaga-site-connector` fake CCTV   | matajaga-site      |
 | 9001      | 3000           | `observability-grafana` log dashboard | observability      |
 | 9002      | 8090           | `beszel` monitoring dashboard         | beszel             |
 
@@ -110,7 +111,6 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 6379           | `sugarradar-production-redis`       | `sugarradar-production-internal` network |
 | 5432           | `matajaga-staging-postgres`   | `matajaga-staging-internal` network |
 | 6379           | `matajaga-staging-redis`      | `matajaga-staging-internal` network |
-| 8554           | `matajaga-site-cctv` (RTSP)   | `matajaga-site` network       |
 | 5432           | `gitea-db`                    | `gitea-internal` network      |
 | 5432           | `n8n-postgres`                | `n8n-internal` network        |
 
@@ -819,22 +819,21 @@ asynqmon has no login, so it has no public route; open `http://<NUC IP>:8303` at
 
 ### 13. MataJaga Site (`docker-compose.matajaga-site.yaml`)
 
-A pretend store: two fake cameras and the real connector. It has its own network and reaches MataJaga only through the public addresses, like a customer's site would. No ports, no Cloudflare route.
+Pretend stores, managed on a page: add a connector with a pairing code, add cameras, upload videos. Each connector is the real program and reaches MataJaga only through the public addresses, like a customer's site would.
 
-| Container                 | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network         | Memory | CPU |
-|---------------------------|--------------------------------------------------|-----------------|--------|-----|
-| `matajaga-site-connector` | `connector:0.0.2`                                | `matajaga-site` | 512 MB | 1.0 |
-| `matajaga-site-cctv`      | `cctv-sim:0.0.4`                                 | `matajaga-site` | 1 GB   | 2.0 |
+| Container                 | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network         | Port (host) | Memory | CPU |
+|---------------------------|--------------------------------------------------|-----------------|-------------|--------|-----|
+| `matajaga-site-connector` | `fake-cctv:0.0.5`                                | `matajaga-site` | 8305        | 2 GB   | 3.0 |
 
-| Variable          | Example Value                              | Notes |
-|-------------------|--------------------------------------------|-------|
-| `MATAJAGA_SITE_API_URL`         | `https://matajaga-staging-api.setiady.com` | No slash at the end |
-| `MATAJAGA_SITE_PAIRING_CODE` |                                            | From the web app, needed once. Until it is set, the connector keeps restarting |
-| `MATAJAGA_SITE_REGISTRY`        | `gitea.setiady.com`                        | Only when the site runs on another machine |
+Cloudflare route: `matajaga-cctv.setiady.com` → `127.0.0.1:8305`, with Access. The page has no login of its own.
 
-To change a video while everything runs, open **Volumes > matajaga-site_matajaga-site-videos > Browse** in Portainer and upload `cashier.mp4` or `cafe.mp4` (.mov and .mkv work too; under 100 MB, because Cloudflare refuses more). It is converted and then played. Delete the file to get the sample back. `camera3.mp4` to `camera8.mp4` switch on the spare cameras; then click **Add camera** in the web app. Redraw the camera's zones afterwards.
+| Variable                 | Example Value                              | Notes |
+|--------------------------|--------------------------------------------|-------|
+| `MATAJAGA_SITE_API_URL`  | `https://matajaga-staging-api.setiady.com` | No slash at the end |
+| `MATAJAGA_SITE_APP_URL`  | `https://matajaga-staging.setiady.com`     | Optional, for the "Open MataJaga" button |
+| `MATAJAGA_SITE_REGISTRY` | `gitea.setiady.com`                        | Only when the site runs on another machine |
 
-The video leaves through the internet connection and comes back in: about 5 Mbps up and down, all day, for the two cameras. Stop this stack when you are not testing.
+The video leaves through the internet connection and comes back in: about 2.5 to 4 Mbps up and down per camera, all day. Turn connectors off on the page, or stop this stack, when you are not testing.
 
 ---
 

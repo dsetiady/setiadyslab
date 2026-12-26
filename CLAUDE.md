@@ -72,6 +72,7 @@ Ports already in use on the host — do not reassign:
 | 8302 | matajaga dbgate (staging) |
 | 8303 | matajaga asynqmon (staging) |
 | 8304 | matajaga video storage (staging) |
+| 8305 | matajaga fake CCTV page |
 | 9001 | observability-grafana |
 | 9002 | beszel hub            |
 

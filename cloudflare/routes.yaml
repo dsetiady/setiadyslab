@@ -95,3 +95,6 @@ routes:
   - hostname: matajaga-staging-storage.setiady.com
     service: http://127.0.0.1:8304
     access: false
+  - hostname: matajaga-cctv.setiady.com
+    service: http://127.0.0.1:8305
+    access: true # no auth; can add cameras and upload files

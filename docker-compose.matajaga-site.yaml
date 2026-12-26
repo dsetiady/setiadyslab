@@ -1,68 +1,43 @@
-# A pretend store site for MataJaga staging: two fake cameras and a connector,
-# as they would be on a customer's network.
+# Pretend store sites for MataJaga staging, managed on a page: connectors with
+# fake cameras, as they would be on customers' networks.
 #
-# It shares nothing with the MataJaga stack: the connector goes out to the
-# public addresses, through Cloudflare, like a real one. So it can also run on
-# another machine. At a real site only the connector runs, with the cameras'
-# own addresses in MJ_SOURCES.
+# It shares nothing with the MataJaga stack: the connectors go out to the
+# public addresses, through Cloudflare, like real ones. So it can also run on
+# another machine.
 
 services:
-  # Stops with an error, and retries, until MATAJAGA_SITE_PAIRING_CODE holds a code from the web app.
+  # The page and everything it starts. It keeps the name of the connector it
+  # replaces, so Swarm stops that one first and its pairing is taken over.
   matajaga-site-connector:
-    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/connector:0.0.2
+    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/fake-cctv:0.0.5
     container_name: matajaga-site-connector
     restart: unless-stopped
     environment:
-      MJ_API_URL: ${MATAJAGA_SITE_API_URL:?is not set in the stack environment}/api
-      MJ_NAME: Staging site
-      MJ_PAIRING_CODE: ${MATAJAGA_SITE_PAIRING_CODE:-}
-      # Video waits here while the connection is down: about 4 hours of two cameras.
-      MJ_SPOOL_MAX_GB: "10"
-      MJ_SOURCES: >-
-        [
-        {"key":"cashier","label":"Cashier lanes (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/cashier"},
-        {"key":"cafe","label":"Cafe counter (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/cafe"},
-        {"key":"camera3","label":"Spare camera 3 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera3"},
-        {"key":"camera4","label":"Spare camera 4 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera4"},
-        {"key":"camera5","label":"Spare camera 5 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera5"},
-        {"key":"camera6","label":"Spare camera 6 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera6"},
-        {"key":"camera7","label":"Spare camera 7 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera7"},
-        {"key":"camera8","label":"Spare camera 8 (fake)","driver":"rtsp","url":"rtsp://matajaga-site-cctv:8554/camera8"}
-        ]
+      API_URL: ${MATAJAGA_SITE_API_URL:?is not set in the stack environment}
+      APP_URL: ${MATAJAGA_SITE_APP_URL:-https://matajaga-staging.setiady.com}
+      # Per connector, for video that waits while the connection is down.
+      SPOOL_MAX_GB: "10"
       TZ: Asia/Jakarta
+    ports:
+      # No login of its own: the Cloudflare route needs `access: true`.
+      - "8305:8080"
     volumes:
-      - matajaga-site-connector-data:/var/lib/matajaga
-    depends_on:
-      - matajaga-site-cctv
+      - matajaga-site-connector-data:/data
+      # Videos uploaded before there was a page; copied on the first start.
+      - matajaga-site-videos:/import:ro
     networks:
       - matajaga-site
+    stop_grace_period: 20s
     deploy:
       replicas: 1
       restart_policy:
         condition: any
-        delay: 30s
+        delay: 10s
       resources:
         limits:
-          memory: 512M
-          cpus: "1.0"
-
-  # Loops two sample videos as RTSP cameras. To swap one while it runs, upload
-  # cashier.mp4 or cafe.mp4 to the matajaga-site-videos volume in Portainer.
-  # The spare cameras are off until camera3.mp4 to camera8.mp4 are there.
-  matajaga-site-cctv:
-    image: ${MATAJAGA_SITE_REGISTRY:-localhost:3000}/kodekudotapp/matajaga/cctv-sim:0.0.4
-    container_name: matajaga-site-cctv
-    restart: unless-stopped
-    volumes:
-      - matajaga-site-videos:/videos
-    networks:
-      - matajaga-site
-    deploy:
-      resources:
-        limits:
-          # Enough to convert a 4K phone video.
-          memory: 1G
-          cpus: "2.0"
+          # Enough to convert a 4K phone video beside the running cameras.
+          memory: 2G
+          cpus: "3.0"
 
 volumes:
   matajaga-site-connector-data:
