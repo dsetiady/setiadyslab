@@ -14,7 +14,7 @@ services:
     restart: unless-stopped
     environment:
       API_URL: ${MATAJAGA_SITE_API_URL:?is not set in the stack environment}
-      APP_URL: ${MATAJAGA_SITE_APP_URL:-https://matajaga-staging.setiady.com}
+      APP_URL: ${MATAJAGA_SITE_APP_URL:-https://matajaga-staging.kodeku.app}
       # Per connector, for video that waits while the connection is down.
       SPOOL_MAX_GB: "10"
       TZ: Asia/Jakarta

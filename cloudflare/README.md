@@ -37,7 +37,7 @@ Create an API token (**My Profile → API Tokens → Create custom token**) with
 |---------|-------------------------------------|
 | Account | Cloudflare Tunnel: Edit             |
 | Account | Access: Apps and Policies: Edit     |
-| Zone    | DNS: Edit (setiady.com, sugarradar.com, lajula.app) |
+| Zone    | DNS: Edit (setiady.com, sugarradar.com, lajula.app, kodeku.app) |
 | Zone    | Zone: Read (same zones)             |
 
 ```bash

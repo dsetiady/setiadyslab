@@ -19,6 +19,7 @@ zones:
   - setiady.com
   - sugarradar.com
   - lajula.app
+  - kodeku.app
 
 routes:
   # --- Infrastructure (setiady.com) ---
@@ -86,15 +87,21 @@ routes:
   # --- MataJaga staging ---
   # The API and storage are called by connectors at the stores, which cannot
   # pass an Access login. Both check a token or a signed link themselves.
-  - hostname: matajaga-staging.setiady.com
+  - hostname: matajaga-staging.kodeku.app
     service: http://127.0.0.1:8301
     access: false
-  - hostname: matajaga-staging-api.setiady.com
+  - hostname: matajaga-staging-api.kodeku.app
     service: http://127.0.0.1:8300
     access: false
-  - hostname: matajaga-staging-storage.setiady.com
+  - hostname: matajaga-staging-storage.kodeku.app
     service: http://127.0.0.1:8304
     access: false
-  - hostname: matajaga-cctv.setiady.com
+  - hostname: matajaga-staging-dbgate.kodeku.app
+    service: http://127.0.0.1:8302
+    access: true # has its own login, but it's a full DB admin
+  - hostname: matajaga-staging-asynqmon.kodeku.app
+    service: http://127.0.0.1:8303
+    access: true # asynqmon has no auth
+  - hostname: matajaga-cctv.kodeku.app
     service: http://127.0.0.1:8305
     access: true # no auth; can add cameras and upload files

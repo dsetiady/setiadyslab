@@ -6,7 +6,7 @@ Single-node homelab running on an Intel NUC, managed via Docker Swarm. All exter
 
 - **Host OS:** Linux (Debian/Ubuntu)
 - **Orchestration:** Docker Swarm (single node, manager)
-- **Domain:** `setiady.com`
+- **Domain:** `setiady.com` (MataJaga uses `kodeku.app`)
 - **Remote access:** Cloudflare Zero Trust Tunnel (cloudflared as native systemd service)
 
 ---
@@ -792,17 +792,19 @@ Declared in `cloudflare/routes.yaml`. The API and storage must stay without Acce
 
 | Hostname                               | URL              | Service       |
 |----------------------------------------|------------------|---------------|
-| `matajaga-staging.setiady.com`         | `127.0.0.1:8301` | web           |
-| `matajaga-staging-api.setiady.com`     | `127.0.0.1:8300` | API           |
-| `matajaga-staging-storage.setiady.com` | `127.0.0.1:8304` | video storage |
+| `matajaga-staging.kodeku.app`         | `127.0.0.1:8301` | web           |
+| `matajaga-staging-api.kodeku.app`     | `127.0.0.1:8300` | API           |
+| `matajaga-staging-storage.kodeku.app` | `127.0.0.1:8304` | video storage |
+| `matajaga-staging-dbgate.kodeku.app`  | `127.0.0.1:8302` | dbgate (Access) |
+| `matajaga-staging-asynqmon.kodeku.app` | `127.0.0.1:8303` | asynqmon (Access) |
 
-asynqmon has no login, so it has no public route; open `http://<NUC IP>:8303` at home.
+asynqmon has no login of its own, so its route must keep `access: true`.
 
 #### Key Env Vars
 
 | Variable | Example Value | Notes |
 |----------|---------------|-------|
-| `MATAJAGA_STAGING_WEB_URL`, `MATAJAGA_STAGING_API_URL`, `MATAJAGA_STAGING_STORAGE_URL` | the three hostnames above, with `https://` | No slash at the end |
+| `MATAJAGA_STAGING_WEB_URL`, `MATAJAGA_STAGING_API_URL`, `MATAJAGA_STAGING_STORAGE_URL` | the web, API and storage hostnames above, with `https://` | No slash at the end |
 | `MATAJAGA_STAGING_POSTGRES_USER`, `MATAJAGA_STAGING_POSTGRES_PASSWORD`, `MATAJAGA_STAGING_POSTGRES_DB` | `matajaga` | |
 | `MATAJAGA_STAGING_JWT_SECRET`, `MATAJAGA_STAGING_VISION_WORKER_TOKEN` | *(random, 64 characters)* | |
 | `MATAJAGA_STAGING_STORAGE_ACCESS_KEY`, `MATAJAGA_STAGING_STORAGE_SECRET_KEY` | *(random)* | |
@@ -811,7 +813,7 @@ asynqmon has no login, so it has no public route; open `http://<NUC IP>:8303` at
 
 #### First Start
 
-1. Deploy the stack and apply the three Cloudflare routes.
+1. Deploy the stack and apply the Cloudflare routes.
 2. Open the web app and sign up. The code arrives in Mailpit.
 3. Create a store and add a connector on **Cameras and CCTV**. Its code goes into the site stack below.
 
@@ -825,12 +827,12 @@ Pretend stores, managed on a page: add a connector with a pairing code, add came
 |---------------------------|--------------------------------------------------|-----------------|-------------|--------|-----|
 | `matajaga-site-connector` | `fake-cctv:0.0.5`                                | `matajaga-site` | 8305        | 2 GB   | 3.0 |
 
-Cloudflare route: `matajaga-cctv.setiady.com` → `127.0.0.1:8305`, with Access. The page has no login of its own.
+Cloudflare route: `matajaga-cctv.kodeku.app` → `127.0.0.1:8305`, with Access. The page has no login of its own.
 
 | Variable                 | Example Value                              | Notes |
 |--------------------------|--------------------------------------------|-------|
-| `MATAJAGA_SITE_API_URL`  | `https://matajaga-staging-api.setiady.com` | No slash at the end |
-| `MATAJAGA_SITE_APP_URL`  | `https://matajaga-staging.setiady.com`     | Optional, for the "Open MataJaga" button |
+| `MATAJAGA_SITE_API_URL`  | `https://matajaga-staging-api.kodeku.app` | No slash at the end |
+| `MATAJAGA_SITE_APP_URL`  | `https://matajaga-staging.kodeku.app`     | Optional, for the "Open MataJaga" button |
 | `MATAJAGA_SITE_REGISTRY` | `gitea.setiady.com`                        | Only when the site runs on another machine |
 
 The video leaves through the internet connection and comes back in: about 2.5 to 4 Mbps up and down per camera, all day. Turn connectors off on the page, or stop this stack, when you are not testing.
