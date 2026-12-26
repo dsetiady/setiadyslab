@@ -98,7 +98,7 @@ routes:
     access: false
   - hostname: matajaga-staging-dbgate.kodeku.app
     service: http://127.0.0.1:8302
-    access: true # has its own login, but it's a full DB admin
+    access: false # own login; keep LOGIN/PASSWORD set, it's a full DB admin
   - hostname: matajaga-staging-asynqmon.kodeku.app
     service: http://127.0.0.1:8303
     access: true # asynqmon has no auth

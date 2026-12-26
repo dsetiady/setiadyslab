@@ -795,7 +795,7 @@ Declared in `cloudflare/routes.yaml`. The API and storage must stay without Acce
 | `matajaga-staging.kodeku.app`         | `127.0.0.1:8301` | web           |
 | `matajaga-staging-api.kodeku.app`     | `127.0.0.1:8300` | API           |
 | `matajaga-staging-storage.kodeku.app` | `127.0.0.1:8304` | video storage |
-| `matajaga-staging-dbgate.kodeku.app`  | `127.0.0.1:8302` | dbgate (Access) |
+| `matajaga-staging-dbgate.kodeku.app`  | `127.0.0.1:8302` | dbgate (own login) |
 | `matajaga-staging-asynqmon.kodeku.app` | `127.0.0.1:8303` | asynqmon (Access) |
 
 asynqmon has no login of its own, so its route must keep `access: true`.
@@ -808,7 +808,7 @@ asynqmon has no login of its own, so its route must keep `access: true`.
 | `MATAJAGA_STAGING_POSTGRES_USER`, `MATAJAGA_STAGING_POSTGRES_PASSWORD`, `MATAJAGA_STAGING_POSTGRES_DB` | `matajaga` | |
 | `MATAJAGA_STAGING_JWT_SECRET`, `MATAJAGA_STAGING_VISION_WORKER_TOKEN` | *(random, 64 characters)* | |
 | `MATAJAGA_STAGING_STORAGE_ACCESS_KEY`, `MATAJAGA_STAGING_STORAGE_SECRET_KEY` | *(random)* | |
-| `MATAJAGA_STAGING_DBGATE_LOGIN`, `MATAJAGA_STAGING_DBGATE_PASSWORD` | | |
+| `MATAJAGA_STAGING_DBGATE_LOGIN`, `MATAJAGA_STAGING_DBGATE_PASSWORD` | | The only login on the public dbgate page, so use a long random password |
 | `MATAJAGA_STAGING_FOOTAGE_RETENTION` | `6h` | About 28 GB per camera per day, so 6 hours of two cameras is about 14 GB |
 
 #### First Start
