@@ -61,6 +61,23 @@ services:
           memory: 512M
           cpus: "1.0"
 
+  # Database numbers for Grafana (observability stack).
+  gitea-postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      - DATA_SOURCE_URI=gitea-db:5432/gitea?sslmode=disable
+      - DATA_SOURCE_USER=gitea
+      - DATA_SOURCE_PASS=${GITEA_DB_PASSWORD}
+    command: ["--collector.long_running_transactions"]
+    networks:
+      - shared-network
+      - gitea-internal
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+
 volumes:
   gitea_data:
   gitea_db_data:

@@ -29,6 +29,7 @@ Docker Swarm stack definitions for a single-node Intel NUC homelab. Most stacks 
 - `sugarradar-gh-runner` runs as a standalone `docker compose up -d` (not a Swarm stack) because Swarm strips `device_cgroup_rules:`, which is required for `/dev/kvm` access on cgroup v2 hosts. Its PAT lives at `~/secrets/gh_runner_pat` (mode 0600) on the host, not in a swarm secret
 - The gh-runner container's lifecycle is owned by **systemd**, not by Docker's restart policy — units live in `systemd/`, installed with `sudo ./systemd/install.sh`. Manage it with `sudo systemctl restart sugarradar-gh-runner`, **never** `docker restart`: a restart reuses the dirty writable layer and reintroduces the stale-registration crash loop. A watchdog timer self-heals it every 2 minutes
 - Beszel: the **hub** runs as a Swarm stack (`docker-compose.beszel.yaml`), but the **agent** runs as a standalone `docker run` with `--network host` (Swarm ignores host networking). The hub reaches the agent via a `host.docker.internal:host-gateway` entry at port 45876
+- Observability: dashboards, alerts and settings are files in `observability/`, never edited in Grafana. After changing one, run `./observability/scripts/check.py --fix` (it renames the Swarm configs, which cannot be changed in place)
 
 ## Port range scheme
 
@@ -83,4 +84,5 @@ Whenever a service is added, removed, or changed, update **all** of the followin
 - **`INFRASTRUCTURE.md`** — port glossary, stack service table, Cloudflare routes, env vars
 - **`CLAUDE.md`** — port ownership table, key facts if anything structural changed
 - **`README.md`** — stack list if a compose file was added or removed
+- **`observability/prometheus/inventory.yaml`** — if a service that must always run was added, removed or renamed; and `prometheus.yaml` for a public page. Then `./observability/scripts/check.py --fix`
 - **`cloudflare/routes.yaml`** — if the service is exposed publicly (then `tofu apply` + `./cloudflare/scripts/check-routes.py`)

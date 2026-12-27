@@ -1,0 +1,14 @@
+apiVersion: 1
+providers:
+  - name: homelab
+    orgId: 1
+    folder: Homelab
+    folderUid: homelab
+    type: file
+    disableDeletion: false
+    # The files in the repository are the only copy. Changes made on the page
+    # can be tried out, but not saved.
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

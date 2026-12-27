@@ -1,0 +1,467 @@
+# Errors inside the apps, read from their logs.
+
+apiVersion: 1
+groups:
+- orgId: 1
+  name: apps
+  folder: Homelab alerts
+  interval: 1m
+  rules:
+  - uid: app-fatal
+    title: SugarRadar production had a fatal error
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project, service) (count_over_time({project="sugarradar-production",level="fatal"} [5m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: fatal error in {{ .Labels.service }}'
+      description: The program stopped itself. The log line says why.
+      dashboard: https://grafana.setiady.com/d/homelab-sugarradar
+    labels:
+      severity: urgent
+  - uid: app-fatal-other
+    title: An app had a fatal error
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project, service) (count_over_time({project!="sugarradar-production",level=~"fatal|panic|60"}
+          [5m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: fatal error in {{ .Labels.service }}'
+      description: The program stopped itself. The log line says why.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: app-panic
+    title: An app crashed
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        expr: 'sum by (project, service) (count_over_time({project=~"sugarradar-.+|matajaga-.+"} |~ "^panic: |^fatal
+          error: |^Traceback \\(most recent" [5m]))'
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} crashed'
+      description: The log shows where in the code.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: app-5xx-prod
+    title: SugarRadar production has many server errors
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project) (count_over_time({project="sugarradar-production",service="sugarradar-production-sucrose",level="error"}
+          | json | status_code >= 500 [10m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 5
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: {{ printf "%.0f" .Values.A.Value }} server errors in 10 minutes'
+      description: Users see errors. Open the dashboard for the failing requests.
+      dashboard: https://grafana.setiady.com/d/homelab-sugarradar
+    labels:
+      severity: urgent
+  - uid: app-5xx
+    title: An API has many server errors
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project) (count_over_time({project=~"sugarradar-staging|matajaga-staging",service=~".+-(sucrose|api)",level="error"}
+          | json | status_code >= 500 [10m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 5
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: {{ printf "%.0f" .Values.A.Value }} server errors in 10 minutes'
+      description: Open the dashboard for the failing requests.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: app-errors
+    title: An app logs many errors
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project, service) (count_over_time({project!="observability",level=~"error|50"} [15m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 20
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} logged {{ printf "%.0f" .Values.A.Value }} errors in
+        15 minutes'
+      description: See its logs.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: app-web-5xx
+    title: A website has many server errors
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project, service) (count_over_time({service=~".+-glucose|.+-web|app"} |~ "HTTP/[0-9.]+\" 5[0-9][0-9]
+          " [10m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 5
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} had {{ printf "%.0f" .Values.A.Value }} server errors
+        in 10 minutes'
+      description: See its logs.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: app-vision
+    title: MataJaga vision cannot get work
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: sum(count_over_time({project="matajaga-staging",service="matajaga-staging-vision"} |= "lease failed"
+          [10m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 20
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: 'matajaga-staging: vision cannot reach the API'
+      description: New footage is not analysed. Check the API and the vision service.
+      dashboard: https://grafana.setiady.com/d/homelab-matajaga
+    labels:
+      severity: normal
+  - uid: app-connector
+    title: MataJaga store cannot upload video
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: A
+        expr: sum(count_over_time({project="matajaga-site"} |= "upload failed" [15m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 20
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: 'matajaga-site: {{ printf "%.0f" .Values.A.Value }} video uploads failed in 15 minutes'
+      description: Check the storage address and the internet connection.
+      dashboard: https://grafana.setiady.com/d/homelab-matajaga
+    labels:
+      severity: normal
+  - uid: app-runner
+    title: GitHub runner needs a human
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: A
+        expr: sum(count_over_time({project="host",service="sugarradar-gh-runner-watchdog"} |= "NEEDS A HUMAN" [15m]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: The GitHub runner could not repair itself
+      description: SugarRadar builds do not run. See journalctl -u sugarradar-gh-runner-watchdog.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal

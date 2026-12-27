@@ -1,0 +1,69 @@
+# Every service that must always be running. An alert fires when one is missing.
+#
+# Not listed, because they are allowed to stop: matajaga-site (turned off when
+# nobody is testing) and the *-init services, which run once per deploy.
+#
+# When you add or remove a service in a stack, change it here too.
+# scripts/check.py fails when this list and the compose files differ.
+
+groups:
+  - name: inventory
+    interval: 1m
+    rules:
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-sucrose, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-sucrose-worker, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-sucrose-scheduler, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-glucose, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-postgres, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-redis, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-pg-backup, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-dbgate, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-asynqmon, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-postgres-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-production, service: sugarradar-production-redis-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-sucrose, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-sucrose-worker, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-sucrose-scheduler, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-glucose, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-postgres, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-redis, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-dbgate, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-asynqmon, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-postgres-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-staging, service: sugarradar-staging-redis-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-api, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-worker, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-scheduler, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-web, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-vision, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-ollama, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-postgres, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-redis, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-storage, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-dbgate, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-asynqmon, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-postgres-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-redis-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: lajuladotapp, service: app, severity: urgent}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: gitea, service: gitea, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: gitea, service: gitea-db, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: gitea, service: gitea-postgres-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: n8n, service: n8n, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: n8n, service: n8n-postgres, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: n8n, service: n8n-postgres-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: mailpit, service: mailpit, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: portainer, service: portainer, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: portainer, service: agent, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: beszel, service: beszel, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-loki, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-promtail, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-promtail-journal, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-grafana, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-prometheus, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-blackbox, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-node-exporter, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-cadvisor, severity: normal}}
+      # Standalone containers, not in a Swarm stack.
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: beszel-agent, service: beszel-agent, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: glances, service: glances, severity: normal}}
+      - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-gh-runner, service: sugarradar-gh-runner, severity: normal}}

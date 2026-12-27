@@ -1,0 +1,31 @@
+modules:
+  # The page answers with a 2xx status.
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      # Portainer uses its own certificate on the internal network.
+      tls_config:
+        insecure_skip_verify: true
+
+  # The same, with the certificate checked. For public addresses.
+  https_public:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_not_ssl: true
+
+  # An admin page that must send visitors to the Cloudflare Access login. It
+  # fails when the page opens without it.
+  cloudflare_access:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      follow_redirects: false
+      valid_status_codes: [302]
+      fail_if_header_not_matches:
+        - header: Location
+          regexp: 'cloudflareaccess\.com'

@@ -1,0 +1,501 @@
+# Databases, caches, background jobs and backups.
+# The rules on logs select by container, not by service: older log lines have no service label.
+
+apiVersion: 1
+groups:
+- orgId: 1
+  name: data
+  folder: Homelab alerts
+  interval: 1m
+  rules:
+  - uid: db-down
+    title: Database does not answer
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: pg_up
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 3m
+    annotations:
+      summary: '{{ .Labels.project }}: the database does not answer'
+      description: The exporter cannot connect to Postgres.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: urgent
+  - uid: db-connections
+    title: Database is almost out of connections
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: 100 * sum by (project) (pg_stat_database_numbackends) / min by (project) (pg_settings_max_connections)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 80
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: '{{ .Labels.project }}: the database uses {{ printf "%.0f" .Values.A.Value }}% of its connections'
+      description: New requests fail at 100%.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: normal
+  - uid: db-deadlocks
+    title: Database has deadlocks
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project) (increase(pg_stat_database_deadlocks[1h]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 3
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: {{ printf "%.0f" .Values.A.Value }} deadlocks in an hour'
+      description: Two operations keep blocking each other. See the database logs.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: normal
+  - uid: db-long
+    title: A database query runs too long
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: max by (project) (pg_stat_activity_max_tx_duration{state!~"idle|disabled"})
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 900
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: '{{ .Labels.project }}: a database transaction has run for {{ printf "%.0f" .Values.A.Value }} seconds'
+      description: It can block other work.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: normal
+  - uid: redis-down
+    title: Redis does not answer
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: redis_up
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 3m
+    annotations:
+      summary: '{{ .Labels.project }}: Redis does not answer'
+      description: Background jobs stop without it.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: urgent
+  - uid: redis-memory
+    title: Redis is almost full
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: 100 * redis_memory_used_bytes / (redis_memory_max_bytes > 0)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 85
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: '{{ .Labels.project }}: Redis uses {{ printf "%.0f" .Values.A.Value }}% of its memory'
+      description: When it is full, new background jobs are refused.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: normal
+  - uid: queue-wait
+    title: Background jobs are waiting
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: max by (project, queue) (asynq_queue_latency_seconds)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 600
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: '{{ .Labels.project }}: jobs in queue {{ .Labels.queue }} wait {{ printf "%.0f" .Values.A.Value }}
+        seconds'
+      description: The worker is stopped or cannot keep up.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: normal
+  - uid: queue-failed
+    title: Background jobs failed for good
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      model:
+        refId: A
+        expr: sum by (project, queue) (delta(asynq_tasks_enqueued_total{state="archived"}[1h]))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.5
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: jobs in queue {{ .Labels.queue }} failed for good'
+      description: They used up all their retries. Open Asynqmon, Archived, to see and rerun them.
+      dashboard: https://grafana.setiady.com/d/homelab-data
+    labels:
+      severity: normal
+  - uid: queue-worker-sugarradar
+    title: SugarRadar hourly jobs stopped
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 7800
+        to: 0
+      model:
+        refId: A
+        expr: sum(count_over_time({container=~"sugarradar-production_.+-sucrose-worker[.].+"} |= "Daily reminders
+          completed" [130m])) or vector(0)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: 'sugarradar-production: the hourly reminders did not run'
+      description: They run every hour. Check the scheduler and the worker.
+      dashboard: https://grafana.setiady.com/d/homelab-sugarradar
+    labels:
+      severity: urgent
+  - uid: queue-worker-matajaga
+    title: MataJaga scheduled jobs stopped
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: A
+        expr: sum(count_over_time({container=~"matajaga-staging_.+-worker[.].+"} |= "queue task processed" [15m]))
+          or vector(0)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: 'matajaga-staging: no scheduled job ran for 15 minutes'
+      description: They run every minute. Check the scheduler and the worker.
+      dashboard: https://grafana.setiady.com/d/homelab-matajaga
+    labels:
+      severity: normal
+  - uid: backup-missing
+    title: SugarRadar backup is missing
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 93600
+        to: 0
+      model:
+        refId: A
+        expr: sum(count_over_time({container=~"sugarradar-production_.+-pg-backup[.].+"} |= "SQL backup created
+          successfully" [26h])) or vector(0)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 10m
+    annotations:
+      summary: 'sugarradar-production: no database backup in 26 hours'
+      description: It runs every day at 07:00 Jakarta time. Check the logs of sugarradar-production-pg-backup.
+      dashboard: https://grafana.setiady.com/d/homelab-sugarradar
+    labels:
+      severity: urgent
