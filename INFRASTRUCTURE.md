@@ -111,6 +111,7 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 6379           | `sugarradar-production-redis`       | `sugarradar-production-internal` network |
 | 5432           | `matajaga-staging-postgres`   | `matajaga-staging-internal` network |
 | 6379           | `matajaga-staging-redis`      | `matajaga-staging-internal` network |
+| 11434          | `matajaga-staging-ollama`     | `matajaga-staging-internal` network |
 | 5432           | `gitea-db`                    | `gitea-internal` network      |
 | 5432           | `n8n-postgres`                | `n8n-internal` network        |
 
@@ -774,17 +775,21 @@ CCTV analytics. The cameras and the connector are a separate stack, [MataJaga Si
 
 | Container                       | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network(s)                                    | Port (host) | Memory | CPU |
 |---------------------------------|-------------------------------------|-----------------------------------------------|-------------|--------|-----|
-| `matajaga-staging-api`          | `api:0.0.2`                         | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
-| `matajaga-staging-worker`       | `api-worker:0.0.2`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
-| `matajaga-staging-scheduler`    | `api-scheduler:0.0.2`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
-| `matajaga-staging-web`          | `web:0.0.2`                         | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
-| `matajaga-staging-vision`       | `vision:0.0.2`                      | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
+| `matajaga-staging-api`          | `api:0.0.3`                         | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
+| `matajaga-staging-worker`       | `api-worker:0.0.3`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
+| `matajaga-staging-scheduler`    | `api-scheduler:0.0.3`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
+| `matajaga-staging-web`          | `web:0.0.3`                         | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
+| `matajaga-staging-vision`       | `vision:0.0.3`                      | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
+| `matajaga-staging-ollama`       | `ollama/ollama:0.40.25`             | `matajaga-staging-internal`                   | —           | 10 GB  | 4.0 |
+| `matajaga-staging-ollama-init`  | `ollama/ollama:0.40.25` (runs once) | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
 | `matajaga-staging-storage-init` | `storage-init:0.0.2` (runs once)    | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
 | `matajaga-staging-storage`      | `rustfs/rustfs:1.1.0`               | `shared-network`, `matajaga-staging-internal` | 8304        | 1 GB   | 2.0 |
 | `matajaga-staging-postgres`     | `postgres:18-alpine`                | `matajaga-staging-internal`                   | —           | 512 MB | 1.0 |
 | `matajaga-staging-redis`        | `redis:8.8-alpine`                  | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
 | `matajaga-staging-dbgate`       | `dbgate/dbgate:7.1.9`               | `shared-network`, `matajaga-staging-internal` | 8302        | 256 MB | 0.5 |
 | `matajaga-staging-asynqmon`     | `hibiken/asynqmon:0.7.2`            | `shared-network`, `matajaga-staging-internal` | 8303        | 128 MB | 0.5 |
+
+`matajaga-staging-ollama` runs Qwen3-VL 8B, which suggests zones when a new camera connects. The first deploy downloads the Ollama image (3.5 GB) and the model (about 6 GB, kept in the volume `matajaga-staging-ollama-models`). It works only while a new camera is prepared, for some minutes on the CPU, so watch the temperature then. To turn it off, scale it to 0; cameras then open without suggestions.
 
 #### Cloudflare Routes
 
