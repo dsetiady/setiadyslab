@@ -1,0 +1,23 @@
+# Which alert goes where, and how often. This replaces the whole policy tree.
+
+apiVersion: 1
+policies:
+  - orgId: 1
+    receiver: telegram-normal
+    group_by: [severity]
+    group_wait: 2m
+    group_interval: 3h
+    repeat_interval: 24h
+    routes:
+      - receiver: heartbeat
+        object_matchers: [[severity, '=', heartbeat]]
+        group_by: [alertname]
+        group_wait: 10s
+        group_interval: 1m
+        repeat_interval: 5m
+      - receiver: telegram-urgent
+        object_matchers: [[severity, '=', urgent]]
+        group_by: [alertname]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h

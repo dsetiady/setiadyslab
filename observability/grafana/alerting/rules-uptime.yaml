@@ -1,0 +1,502 @@
+# Pages and services that are down.
+# Series that carry a severity label (from prometheus.yaml or inventory.yaml) keep it.
+
+apiVersion: 1
+groups:
+- orgId: 1
+  name: uptime
+  folder: Homelab alerts
+  interval: 1m
+  rules:
+  - uid: up-public-urgent
+    title: Page is down
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: probe_success{job="public",severity="urgent"}
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 3m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} is down'
+      description: '{{ .Labels.instance }} has failed for 3 minutes. If the same service is up in the Inside column,
+        the problem is the internet connection, the tunnel or Cloudflare.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+  - uid: up-public-normal
+    title: Page is down (staging and tools)
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: probe_success{job="public",severity="normal"}
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 10m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} is down'
+      description: '{{ .Labels.instance }} has failed for 10 minutes.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+  - uid: up-all-public
+    title: Homelab cannot be reached from the internet
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: sum(probe_success{job="public"})
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 2m
+    annotations:
+      summary: No public page answers
+      description: 'Every public page fails at once. Check the internet connection, then cloudflared on the host:
+        systemctl status cloudflared.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: urgent
+  - uid: up-access-open
+    title: Admin page is open without a login
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: probe_http_status_code{job="access"} == bool 200
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: OK
+    for: 2m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} is open to everyone'
+      description: '{{ .Labels.instance }} opened without the Cloudflare Access login. Check access: true in cloudflare/routes.yaml
+        and apply it.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: urgent
+  - uid: up-access-down
+    title: Admin page is down
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: probe_success{job="access"} + on (instance) (probe_http_status_code{job="access"} == bool 200)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 10m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} login page does not answer'
+      description: '{{ .Labels.instance }} did not send visitors to the Cloudflare Access login for 10 minutes.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: up-internal
+    title: Tool is down inside the homelab
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: probe_success{job="internal"}
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 10m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} does not answer inside the homelab'
+      description: '{{ .Labels.instance }} has failed for 10 minutes.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: up-slow
+    title: Page is slow
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: avg_over_time(probe_duration_seconds{job="public"}[10m])
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 3
+    noDataState: OK
+    execErrState: OK
+    for: 10m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} is slow'
+      description: '{{ .Labels.instance }} needs {{ printf "%.1f" .Values.A.Value }} seconds on average.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+  - uid: up-cert
+    title: Certificate expires soon
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: min by (project, service, instance) (probe_ssl_earliest_cert_expiry{job="public"} - time()) / 86400
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 7
+    noDataState: OK
+    execErrState: OK
+    for: 1h
+    annotations:
+      summary: '{{ .Labels.project }}: certificate expires in {{ printf "%.0f" .Values.A.Value }} days'
+      description: The certificate of {{ .Labels.instance }} was not renewed. Cloudflare normally does this.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal
+- orgId: 1
+  name: services
+  folder: Homelab alerts
+  interval: 1m
+  rules:
+  - uid: svc-missing
+    title: Service is not running
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: (homelab:expected_service unless on (project, service) (container_last_seen{service!=""} > time()
+          - 60)) and on () (count(container_last_seen{service!=""}) > 5)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: OK
+    for: 4m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} is not running'
+      description: No container of this service is running. Open Portainer, then the service, and look at its tasks
+        and logs. The list of expected services is observability/prometheus/inventory.yaml.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+  - uid: svc-restarts
+    title: Service keeps restarting
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: (count by (project, service) (last_over_time(container_start_time_seconds{service!="",service!~".+-init"}[15m]))
+          - 1) + (sum by (project, service) (changes(container_start_time_seconds{service!="",service!~".+-init"}[15m])))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 3
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} restarted {{ printf "%.0f" .Values.A.Value }} times
+        in 15 minutes'
+      description: Look at its last log lines for the reason.
+      dashboard: https://grafana.setiady.com/d/homelab-containers
+    labels:
+      severity: normal
+  - uid: svc-memory
+    title: Container is near its memory limit
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: 100 * max by (project, service) (container_memory_working_set_bytes{service!=""} / (container_spec_memory_limit_bytes{service!=""}
+          > 0))
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 90
+    noDataState: OK
+    execErrState: OK
+    for: 15m
+    annotations:
+      summary: '{{ .Labels.project }}: {{ .Labels.service }} uses {{ printf "%.0f" .Values.A.Value }}% of its memory
+        limit'
+      description: At 100% Docker stops it. Raise the limit in its compose file, or look for a leak.
+      dashboard: https://grafana.setiady.com/d/homelab-containers
+    labels:
+      severity: normal

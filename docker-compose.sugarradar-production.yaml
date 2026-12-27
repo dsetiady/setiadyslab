@@ -267,6 +267,8 @@ services:
       - "8103:8080"
     environment:
       - REDIS_ADDR=${REDIS_ADDR}
+      # Queue numbers for Grafana, at /metrics.
+      - ENABLE_METRICS_EXPORTER=true
     depends_on:
       - sugarradar-production-redis
     networks:
@@ -277,6 +279,37 @@ services:
         limits:
           memory: 128M
           cpus: "0.5"
+
+  # Database numbers for Grafana (observability stack).
+  sugarradar-production-postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      - DATA_SOURCE_URI=sugarradar-production-postgres:5432/${POSTGRES_DB}?sslmode=disable
+      - DATA_SOURCE_USER=${POSTGRES_USER}
+      - DATA_SOURCE_PASS=${POSTGRES_PASSWORD}
+    command: ["--collector.long_running_transactions"]
+    networks:
+      - shared-network
+      - sugarradar-production-internal
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+
+  # Redis numbers for Grafana (observability stack).
+  sugarradar-production-redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0-alpine
+    environment:
+      - REDIS_ADDR=redis://sugarradar-production-redis:6379
+    networks:
+      - shared-network
+      - sugarradar-production-internal
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
 
 volumes:
   sugarradar-production-postgres-data:

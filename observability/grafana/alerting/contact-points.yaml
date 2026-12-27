@@ -1,0 +1,43 @@
+# Where alerts go. The token, chat and ping address are set in Portainer.
+#
+# Swarm fills in {{ env "..." }} (template_driver in the stack file). Grafana's
+# own $VARIABLE does not work for the chat: it turns the id into a number, and
+# Grafana 11 then refuses to start. Because Swarm reads this file as a template
+# first, Grafana's own braces are written as {{ "{{" }}.
+
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: telegram-urgent
+    receivers:
+      - uid: telegram-urgent
+        type: telegram
+        settings:
+          bottoken: '{{ env "TELEGRAM_BOT_TOKEN" }}'
+          chatid: '{{ env "TELEGRAM_CHAT_ID" }}'
+          parse_mode: HTML
+          message: '{{ "{{" }} template "homelab.telegram" . {{ "}}" }}'
+
+  # The same chat, without a sound.
+  - orgId: 1
+    name: telegram-normal
+    receivers:
+      - uid: telegram-normal
+        type: telegram
+        settings:
+          bottoken: '{{ env "TELEGRAM_BOT_TOKEN" }}'
+          chatid: '{{ env "TELEGRAM_CHAT_ID" }}'
+          parse_mode: HTML
+          disable_notification: true
+          message: '{{ "{{" }} template "homelab.telegram" . {{ "}}" }}'
+
+  - orgId: 1
+    name: heartbeat
+    receivers:
+      - uid: heartbeat
+        type: webhook
+        # Without this, "the heartbeat stopped" would itself count as a ping.
+        disableResolveMessage: true
+        settings:
+          url: '{{ env "HEALTHCHECKS_PING_URL" }}'
+          httpMethod: POST

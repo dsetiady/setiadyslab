@@ -1,0 +1,276 @@
+# The monitoring watching itself.
+
+apiVersion: 1
+groups:
+- orgId: 1
+  name: monitoring
+  folder: Homelab alerts
+  interval: 1m
+  rules:
+  - uid: watchdog
+    title: Heartbeat
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: vector(1)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: OK
+    for: 0s
+    annotations:
+      summary: Always firing
+      description: This alert always fires. It pings healthchecks.io about every 6 minutes. When the pings stop, healthchecks.io
+        sends the message, so a dead host, internet connection, Grafana or Prometheus is noticed too.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: heartbeat
+  - uid: mon-prometheus
+    title: Metrics are broken
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: vector(1)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 5m
+    annotations:
+      summary: Grafana cannot read the metrics
+      description: Uptime, host and container alerts do not work until Prometheus is back. Check observability-prometheus.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: urgent
+  - uid: mon-loki
+    title: Logs cannot be read
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: loki
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: vector(1)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+      queryType: instant
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: Alerting
+    execErrState: Alerting
+    for: 5m
+    annotations:
+      summary: Grafana cannot read the logs
+      description: Backup, job and error alerts do not work until Loki is back. Check observability-loki.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: urgent
+  - uid: mon-logs-stopped
+    title: Logs stopped arriving
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: sum(rate(loki_distributor_lines_received_total[10m])) or vector(0)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 0.0001
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: No log line arrived for 10 minutes
+      description: Check observability-promtail.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: urgent
+  - uid: mon-containers
+    title: Container numbers are missing
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: count(container_last_seen{service!=""}) or vector(0)
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 6
+    noDataState: OK
+    execErrState: OK
+    for: 5m
+    annotations:
+      summary: The monitoring does not see the containers
+      description: 'Alerts about stopped, restarting or full containers do not work. Check the log of observability-cadvisor:
+        it needs /var/run/docker.sock and /run/containerd/containerd.sock.'
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: urgent
+  - uid: mon-target
+    title: A part of the monitoring is down
+    condition: C
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        expr: up
+        instant: true
+        range: false
+        queryType: instant
+        editorMode: code
+        maxDataPoints: 43200
+        intervalMs: 1000
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: OK
+    execErrState: OK
+    for: 10m
+    annotations:
+      summary: 'Monitoring: {{ .Labels.job }} does not answer'
+      description: Prometheus cannot read {{ .Labels.instance }}.
+      dashboard: https://grafana.setiady.com/d/homelab-overview
+    labels:
+      severity: normal

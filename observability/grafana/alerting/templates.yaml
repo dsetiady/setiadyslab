@@ -1,0 +1,25 @@
+# The text of a Telegram message. Telegram refuses messages over 4096 characters,
+# so only the first alerts are written out.
+
+apiVersion: 1
+templates:
+  - orgId: 1
+    name: homelab
+    template: |
+      {{ define "homelab.telegram" -}}
+      {{ range $i, $a := .Alerts.Firing -}}
+      {{ if lt $i 5 -}}
+      {{ if eq .Labels.severity "urgent" }}🔴{{ else }}🟡{{ end }} <b>{{ .Annotations.summary }}</b>
+      {{ .Annotations.description }}
+      <a href="{{ .Annotations.dashboard }}">Dashboard</a>{{ if .SilenceURL }} · <a href="{{ .SilenceURL }}">Silence</a>{{ end }}
+
+      {{ end -}}
+      {{ end -}}
+      {{ if gt (len .Alerts.Firing) 5 }}And more: {{ len .Alerts.Firing }} alerts in total.
+      {{ end -}}
+      {{ range $i, $a := .Alerts.Resolved -}}
+      {{ if lt $i 8 -}}
+      🟢 Solved: {{ .Annotations.summary }}
+      {{ end -}}
+      {{ end -}}
+      {{ end }}

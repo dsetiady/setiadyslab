@@ -55,6 +55,23 @@ services:
           memory: 512M
           cpus: "1.0"
 
+  # Database numbers for Grafana (observability stack).
+  n8n-postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      - DATA_SOURCE_URI=n8n-postgres:5432/${POSTGRES_DB}?sslmode=disable
+      - DATA_SOURCE_USER=${POSTGRES_USER}
+      - DATA_SOURCE_PASS=${POSTGRES_PASSWORD}
+    command: ["--collector.long_running_transactions"]
+    networks:
+      - shared-network
+      - n8n-internal
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+
 volumes:
   n8n-data:
   n8n-postgres-data:

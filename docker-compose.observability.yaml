@@ -1,27 +1,113 @@
-# Observability Stack — Loki + Promtail + Grafana
-# Shared across all projects on the homelab.
+# Observability Stack — Prometheus + Loki + Promtail + Grafana
+# Metrics, uptime checks, logs, dashboards and alerts for every project on the
+# homelab. What each file does: observability/README.md
 #
-# Deploy via Portainer as stack "observability".
+# Deploy via Portainer as stack "observability", with the Repository method, so
+# that the files under observability/ come along.
 #
-# Prerequisites:
-#   1. Create these configs in Portainer (Configs section) BEFORE deploying:
-#      - observability_loki_config
-#      - observability_promtail_config
-#      - observability_grafana_datasource
-#      - observability_grafana_dashboard_provider
-#      - observability_grafana_dashboard_sugarradar
-#   2. Set GRAFANA_ADMIN_PASSWORD in Portainer stack env vars.
+# Set in Portainer: GRAFANA_ADMIN_PASSWORD, TELEGRAM_BOT_TOKEN,
+# TELEGRAM_CHAT_ID, HEALTHCHECKS_PING_URL.
 #
-# See bottom of this file for the content of each config.
+# After changing a file under observability/, run ./observability/scripts/check.py --fix
+# (see "configs" below).
 
 services:
+  observability-prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=10GB
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yaml
+      - source: prometheus_inventory
+        target: /etc/prometheus/inventory.yaml
+    volumes:
+      - prometheus-data:/prometheus
+    networks:
+      # shared-network: to reach the apps, and the exporters in their stacks.
+      - shared-network
+      - observability-internal
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: "1.0"
+
+  # The host: processor, memory, disk, temperature.
+  observability-node-exporter:
+    image: prom/node-exporter:v1.13.1
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      # Inside a container this shows the container's network, not the host's.
+      # The host's traffic comes from cadvisor.
+      - --no-collector.netdev
+      - --no-collector.netclass
+      - --no-collector.arp
+    volumes:
+      - type: bind
+        source: /
+        target: /host
+        read_only: true
+        bind:
+          propagation: rslave
+    networks:
+      - observability-internal
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+
+  # Every container: processor, memory, network, restarts.
+  observability-cadvisor:
+    image: ghcr.io/google/cadvisor:v0.62.0
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.stack.namespace,com.docker.swarm.service.name,com.docker.compose.project,com.docker.compose.service
+      - --disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    networks:
+      - observability-internal
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  # Opens every page once a minute, from outside (public address) and inside.
+  observability-blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    command:
+      - --config.file=/etc/blackbox/blackbox.yaml
+    configs:
+      - source: blackbox
+        target: /etc/blackbox/blackbox.yaml
+    networks:
+      - shared-network
+      - observability-internal
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+
   observability-loki:
     image: grafana/loki:3.0.0
-    container_name: observability-loki
-    restart: unless-stopped
     command: -config.file=/etc/loki/config.yaml
     configs:
-      - source: observability_loki_config
+      - source: loki
         target: /etc/loki/config.yaml
     volumes:
       - loki-data:/loki
@@ -35,18 +121,14 @@ services:
 
   observability-promtail:
     image: grafana/promtail:3.0.0
-    container_name: observability-promtail
-    restart: unless-stopped
     command: -config.file=/etc/promtail/config.yaml
     configs:
-      - source: observability_promtail_config
+      - source: promtail
         target: /etc/promtail/config.yaml
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - promtail-positions:/tmp
-    depends_on:
-      - observability-loki
     networks:
       - observability-internal
     deploy:
@@ -55,164 +137,171 @@ services:
           memory: 256M
           cpus: "0.5"
 
+  # The host's journal: cloudflared, SSH, Docker, the kernel.
+  observability-promtail-journal:
+    image: grafana/promtail:3.0.0
+    command: -config.file=/etc/promtail/config.yaml
+    configs:
+      - source: promtail_journal
+        target: /etc/promtail/config.yaml
+    volumes:
+      - /var/log:/var/log:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - promtail-positions:/tmp
+    networks:
+      - observability-internal
+    deploy:
+      restart_policy:
+        delay: 1m
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+
   observability-grafana:
     image: grafana/grafana:11.0.0
-    container_name: observability-grafana
-    restart: unless-stopped
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
       - GF_AUTH_ANONYMOUS_ENABLED=false
       - GF_SERVER_ROOT_URL=https://grafana.setiady.com
+      # Grafana's own numbers would be public at grafana.setiady.com/metrics.
+      - GF_METRICS_ENABLED=false
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/overview.json
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:?is not set in the stack environment}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:?is not set in the stack environment}
+      - HEALTHCHECKS_PING_URL=${HEALTHCHECKS_PING_URL:?is not set in the stack environment}
     configs:
-      - source: observability_grafana_datasource
-        target: /etc/grafana/provisioning/datasources/loki.yaml
-      - source: observability_grafana_dashboard_provider
-        target: /etc/grafana/provisioning/dashboards/default.yaml
-      - source: observability_grafana_dashboard_sugarradar
-        target: /var/lib/grafana/dashboards/sugarradar-staging.json
+      - source: grafana_datasources
+        target: /etc/grafana/provisioning/datasources/datasources.yaml
+      - source: grafana_dashboards
+        target: /etc/grafana/provisioning/dashboards/provider.yaml
+      - source: dashboard_overview
+        target: /var/lib/grafana/dashboards/overview.json
+      - source: dashboard_host
+        target: /var/lib/grafana/dashboards/host.json
+      - source: dashboard_containers
+        target: /var/lib/grafana/dashboards/containers.json
+      - source: dashboard_data
+        target: /var/lib/grafana/dashboards/data.json
+      - source: dashboard_sugarradar
+        target: /var/lib/grafana/dashboards/sugarradar.json
+      - source: dashboard_matajaga
+        target: /var/lib/grafana/dashboards/matajaga.json
+      - source: dashboard_web_and_tools
+        target: /var/lib/grafana/dashboards/web-and-tools.json
+      - source: alerting_contact_points
+        target: /etc/grafana/provisioning/alerting/contact-points.yaml
+      - source: alerting_policies
+        target: /etc/grafana/provisioning/alerting/policies.yaml
+      - source: alerting_templates
+        target: /etc/grafana/provisioning/alerting/templates.yaml
+      - source: alerting_rules_uptime
+        target: /etc/grafana/provisioning/alerting/rules-uptime.yaml
+      - source: alerting_rules_host
+        target: /etc/grafana/provisioning/alerting/rules-host.yaml
+      - source: alerting_rules_data
+        target: /etc/grafana/provisioning/alerting/rules-data.yaml
+      - source: alerting_rules_apps
+        target: /etc/grafana/provisioning/alerting/rules-apps.yaml
+      - source: alerting_rules_monitoring
+        target: /etc/grafana/provisioning/alerting/rules-monitoring.yaml
     volumes:
       - grafana-data:/var/lib/grafana
     ports:
       - "9001:3000"
-    depends_on:
-      - observability-loki
     networks:
       - shared-network
       - observability-internal
     deploy:
       resources:
         limits:
-          memory: 256M
-          cpus: "0.5"
+          memory: 512M
+          cpus: "1.0"
 
+# Swarm never changes a config that exists, so each name ends in a hash of its
+# file. check.py --fix updates the hashes; without that a deploy fails with
+# "only updates to Labels are allowed".
 configs:
-  observability_loki_config:
-    external: true
-  observability_promtail_config:
-    external: true
-  observability_grafana_datasource:
-    external: true
-  observability_grafana_dashboard_provider:
-    external: true
-  observability_grafana_dashboard_sugarradar:
-    external: true
+  prometheus:
+    name: observability_prometheus_c77902bd
+    file: ./observability/prometheus/prometheus.yaml
+  prometheus_inventory:
+    name: observability_prometheus_inventory_dda620bd
+    file: ./observability/prometheus/inventory.yaml
+  blackbox:
+    name: observability_blackbox_888f853b
+    file: ./observability/blackbox/blackbox.yaml
+  loki:
+    name: observability_loki_5d83b0b9
+    file: ./observability/loki/loki.yaml
+  promtail:
+    name: observability_promtail_b28d4316
+    file: ./observability/promtail/promtail.yaml
+  promtail_journal:
+    name: observability_promtail_journal_07683bde
+    file: ./observability/promtail/journal.yaml
+  grafana_datasources:
+    name: observability_grafana_datasources_fae6832c
+    file: ./observability/grafana/datasources/datasources.yaml
+  grafana_dashboards:
+    name: observability_grafana_dashboards_f7cd08d0
+    file: ./observability/grafana/dashboards/provider.yaml
+  dashboard_overview:
+    name: observability_dashboard_overview_4bca9531
+    file: ./observability/grafana/dashboards/overview.json
+  dashboard_host:
+    name: observability_dashboard_host_38637ed8
+    file: ./observability/grafana/dashboards/host.json
+  dashboard_containers:
+    name: observability_dashboard_containers_c7fdba35
+    file: ./observability/grafana/dashboards/containers.json
+  dashboard_data:
+    name: observability_dashboard_data_ea4edb2f
+    file: ./observability/grafana/dashboards/data.json
+  dashboard_sugarradar:
+    name: observability_dashboard_sugarradar_d2766ef8
+    file: ./observability/grafana/dashboards/sugarradar.json
+  dashboard_matajaga:
+    name: observability_dashboard_matajaga_ed70138e
+    file: ./observability/grafana/dashboards/matajaga.json
+  dashboard_web_and_tools:
+    name: observability_dashboard_web_and_tools_a21ee241
+    file: ./observability/grafana/dashboards/web-and-tools.json
+  alerting_contact_points:
+    name: observability_alerting_contact_points_1afffd37
+    file: ./observability/grafana/alerting/contact-points.yaml
+    template_driver: golang
+  alerting_policies:
+    name: observability_alerting_policies_0a478bff
+    file: ./observability/grafana/alerting/policies.yaml
+  alerting_templates:
+    name: observability_alerting_templates_cf1526ad
+    file: ./observability/grafana/alerting/templates.yaml
+  alerting_rules_uptime:
+    name: observability_alerting_rules_uptime_08e4e8d2
+    file: ./observability/grafana/alerting/rules-uptime.yaml
+  alerting_rules_host:
+    name: observability_alerting_rules_host_0e74e351
+    file: ./observability/grafana/alerting/rules-host.yaml
+  alerting_rules_data:
+    name: observability_alerting_rules_data_a2261e74
+    file: ./observability/grafana/alerting/rules-data.yaml
+  alerting_rules_apps:
+    name: observability_alerting_rules_apps_d8acbb67
+    file: ./observability/grafana/alerting/rules-apps.yaml
+  alerting_rules_monitoring:
+    name: observability_alerting_rules_monitoring_bcd8aa34
+    file: ./observability/grafana/alerting/rules-monitoring.yaml
 
 volumes:
   loki-data:
   grafana-data:
   promtail-positions:
+  prometheus-data:
 
 networks:
   shared-network:
     external: true
   observability-internal:
     driver: overlay
-
-# ============================================================
-# PORTAINER CONFIGS — Create these in Portainer > Configs
-# before deploying this stack.
-# ============================================================
-#
-# ---- Config: observability_loki_config ----
-#
-# auth_enabled: false
-#
-# server:
-#   http_listen_port: 3100
-#
-# common:
-#   path_prefix: /loki
-#   storage:
-#     filesystem:
-#       chunks_directory: /loki/chunks
-#       rules_directory: /loki/rules
-#   replication_factor: 1
-#   ring:
-#     kvstore:
-#       store: inmemory
-#
-# limits_config:
-#   retention_period: 720h
-#
-# schema_config:
-#   configs:
-#     - from: 2020-10-24
-#       store: tsdb
-#       object_store: filesystem
-#       schema: v13
-#       index:
-#         prefix: index_
-#         period: 24h
-#
-# compactor:
-#   working_directory: /loki/compactor
-#   retention_enabled: true
-#   delete_request_store: filesystem
-#
-# ---- Config: observability_promtail_config ----
-#
-# server:
-#   http_listen_port: 9080
-#   grpc_listen_port: 0
-#
-# positions:
-#   filename: /tmp/positions.yaml
-#
-# clients:
-#   - url: http://observability-loki:3100/loki/api/v1/push
-#
-# scrape_configs:
-#   - job_name: docker
-#     docker_sd_configs:
-#       - host: unix:///var/run/docker.sock
-#         refresh_interval: 5s
-#     relabel_configs:
-#       - source_labels: ['__meta_docker_container_name']
-#         regex: '/(.*)'
-#         target_label: 'container'
-#       - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
-#         target_label: 'project'
-#       - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
-#         target_label: 'service'
-#     pipeline_stages:
-#       - docker: {}
-#       - json:
-#           expressions:
-#             level: level
-#             component: component
-#             trace_id: trace_id
-#             operation: operation
-#       - labels:
-#             level:
-#             component:
-#
-# ---- Config: observability_grafana_datasource ----
-#
-# apiVersion: 1
-# datasources:
-#   - name: Loki
-#     type: loki
-#     access: proxy
-#     uid: loki
-#     url: http://observability-loki:3100
-#     isDefault: true
-#     editable: false
-#
-# ---- Config: observability_grafana_dashboard_provider ----
-#
-# apiVersion: 1
-# providers:
-#   - name: default
-#     orgId: 1
-#     folder: ''
-#     type: file
-#     disableDeletion: false
-#     editable: true
-#     options:
-#       path: /var/lib/grafana/dashboards
-#       foldersFromFilesStructure: false
-#
-# ---- Config: observability_grafana_dashboard_sugarradar ----
-#
-# (See sugarradar-staging-dashboard.json in this repo)

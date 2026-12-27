@@ -1,0 +1,53 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://observability-loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # Every container on the host.
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+    relabel_configs:
+      # Full name, with the Swarm prefix and task id: stack_service.1.<task id>
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'container'
+      # project and service are the labels to query by: they stay the same when
+      # a container is replaced. Standalone containers use their own name, then
+      # Compose and Swarm names win when there are any.
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'project'
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'service'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
+        regex: '(.+)'
+        target_label: 'project'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        regex: '(.+)'
+        target_label: 'service'
+      - source_labels: ['__meta_docker_container_label_com_docker_stack_namespace']
+        regex: '(.+)'
+        target_label: 'project'
+      - source_labels: ['__meta_docker_container_label_com_docker_swarm_service_name']
+        regex: '(?:[^_]+_)?(.+)'
+        target_label: 'service'
+    pipeline_stages:
+      - docker: {}
+      - json:
+          expressions:
+            level: level
+            component: component
+            trace_id: trace_id
+            operation: operation
+      - labels:
+          level:
+          component:

@@ -98,7 +98,7 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 8303      | 8080           | `matajaga-staging-asynqmon`           | matajaga-staging   |
 | 8304      | 9010           | `matajaga-staging-storage` video (S3) | matajaga-staging   |
 | 8305      | 8080           | `matajaga-site-connector` fake CCTV   | matajaga-site      |
-| 9001      | 3000           | `observability-grafana` log dashboard | observability      |
+| 9001      | 3000           | `observability-grafana` dashboards    | observability      |
 | 9002      | 8090           | `beszel` monitoring dashboard         | beszel             |
 
 ### Internal-Only (no host binding)
@@ -242,6 +242,7 @@ Workflow automation platform backed by PostgreSQL.
 |---------------|----------------------|--------------------------------|-------------|
 | `n8n`         | `n8nio/n8n:latest`   | `shared-network`, `n8n-internal` | 4000        |
 | `n8n-postgres`| `postgres:16-alpine` | `n8n-internal`                 | —           |
+| `n8n-postgres-exporter` | see [Observability](#9-observability-docker-composeobservabilityyaml) | `shared-network`, `n8n-internal` | — |
 
 Cloudflare route: `n8n.setiady.com` → `127.0.0.1:4000`
 
@@ -282,6 +283,7 @@ Full staging environment for the SugarRadar app.
 | `sugarradar-staging-redis`     | `redis:7-alpine`                                     | `sugarradar-internal`                   | —           |
 | `sugarradar-staging-dbgate`    | `dbgate/dbgate:7.1.9`                                | `shared-network`, `sugarradar-internal` | 8002        |
 | `sugarradar-staging-asynqmon`  | `hibiken/asynqmon:0.7.2`                             | `shared-network`, `sugarradar-internal` | 8003        |
+| `sugarradar-staging-postgres-exporter`, `sugarradar-staging-redis-exporter` | see [Observability](#9-observability-docker-composeobservabilityyaml) | `shared-network`, `sugarradar-internal` | — |
 
 #### Service Roles
 
@@ -346,6 +348,7 @@ Production environment for the SugarRadar app with automated database backups.
 | `sugarradar-production-pg-backup`        | `prodrigestivill/postgres-backup-local:16-alpine`        | `sugarradar-production-internal`                   | —           |
 | `sugarradar-production-dbgate`           | `dbgate/dbgate:7.1.9`                                    | `shared-network`, `sugarradar-production-internal` | 8102        |
 | `sugarradar-production-asynqmon`         | `hibiken/asynqmon:0.7.2`                                 | `shared-network`, `sugarradar-production-internal` | 8103        |
+| `sugarradar-production-postgres-exporter`, `sugarradar-production-redis-exporter` | see [Observability](#9-observability-docker-composeobservabilityyaml) | `shared-network`, `sugarradar-production-internal` | — |
 
 #### Resource Limits
 
@@ -669,7 +672,7 @@ window discards the old entries rather than duplicating them. It self-limits in 
 | Mailpit       | `https://mailpit.setiady.com`   | Shared dev mail UI (Access)  |
 | n8n           | `https://n8n.setiady.com`       | Workflow automation          |
 | lajula.app    | `https://lajula.app`            | lajula.app web service       |
-| Grafana       | `https://grafana.setiady.com`   | Log aggregation (Loki)       |
+| Grafana       | `https://grafana.setiady.com`   | Dashboards, logs and alerts  |
 
 **Laptop SSH config (`~/.ssh/config`):**
 ```
@@ -682,23 +685,24 @@ Host ssh.setiady.com
 
 ### 9. Observability (`docker-compose.observability.yaml`)
 
-Shared log aggregation stack. Promtail auto-discovers all Docker containers and ships structured logs to Loki. Grafana provides search and dashboards.
+Metrics, uptime checks, logs, dashboards and alerts for every project. The settings, dashboards and alerts are files in [`observability/`](observability/); its [README](observability/README.md) explains the first deploy, how alerts reach you and how to change something.
 
 #### Services
 
-| Container                | Image                      | Network(s)                               | Port (host) |
-|--------------------------|----------------------------|------------------------------------------|-------------|
-| `observability-loki`     | `grafana/loki:3.0.0`      | `observability-internal`                 | —           |
-| `observability-promtail` | `grafana/promtail:3.0.0`  | `observability-internal`                 | —           |
-| `observability-grafana`  | `grafana/grafana:11.0.0`  | `shared-network`, `observability-internal` | 9001      |
+| Container                        | Image                                | Role | Port (host) | Memory | CPU |
+|----------------------------------|--------------------------------------|------|-------------|--------|-----|
+| `observability-prometheus`       | `prom/prometheus:v3.17.0`            | Stores metrics, 30 days or 10 GB | — | 768 MB | 1.0 |
+| `observability-node-exporter`    | `prom/node-exporter:v1.13.1`         | Host: processor, memory, disk, temperature | — | 64 MB | 0.25 |
+| `observability-cadvisor`         | `ghcr.io/google/cadvisor:v0.62.0`    | Every container | — | 256 MB | 0.5 |
+| `observability-blackbox`         | `prom/blackbox-exporter:v0.30.0`     | Opens every page once a minute | — | 64 MB | 0.25 |
+| `observability-loki`             | `grafana/loki:3.0.0`                 | Stores logs, 30 days | — | 512 MB | 1.0 |
+| `observability-promtail`         | `grafana/promtail:3.0.0`             | Container logs | — | 256 MB | 0.5 |
+| `observability-promtail-journal` | `grafana/promtail:3.0.0`             | Host logs: cloudflared, SSH, Docker, kernel, runner watchdog | — | 128 MB | 0.25 |
+| `observability-grafana`          | `grafana/grafana:11.0.0`             | Dashboards and alerts | 9001 | 512 MB | 1.0 |
 
-#### Resource Limits
+Prometheus, blackbox and Grafana are on `shared-network` as well as `observability-internal`.
 
-| Container                | Memory | CPU |
-|--------------------------|--------|-----|
-| `observability-loki`     | 512 MB | 1.0 |
-| `observability-promtail` | 256 MB | 0.5 |
-| `observability-grafana`  | 256 MB | 0.5 |
+The database, Redis and queue numbers come from the stacks they belong to: `<stack>-postgres-exporter`, `<stack>-redis-exporter` (64 MB each, no host port) and Asynqmon's `/metrics`. They use the variables the stack already has.
 
 Cloudflare route: `grafana.setiady.com` → `127.0.0.1:9001`
 
@@ -707,31 +711,28 @@ Cloudflare route: `grafana.setiady.com` → `127.0.0.1:9001`
 | Variable                 | Example Value | Notes                    |
 |--------------------------|---------------|--------------------------|
 | `GRAFANA_ADMIN_PASSWORD` | *(secret)*    | Set in Portainer         |
+| `TELEGRAM_BOT_TOKEN`     | *(secret)*    | From `@BotFather`        |
+| `TELEGRAM_CHAT_ID`       | `123456789`   | Where alerts are sent    |
+| `HEALTHCHECKS_PING_URL`  | `https://hc-ping.com/…` | Gets a ping about every 6 minutes; healthchecks.io warns when they stop |
 
 #### Useful Queries (Grafana → Explore → Loki)
 
 ```
-# All SugarRadar logs
-{container=~"sugarradar.*"}
+# One project, or one service
+{project="sugarradar-production"}
+{project="sugarradar-production", service="sugarradar-production-sucrose"}
 
-# Errors only
-{container=~"sugarradar.*"} | json | level="error"
-
-# Webhook events
-{container="sugarradar-staging-sucrose"} |= "webhook"
-
-# Push notifications
-{container="sugarradar-staging-sucrose"} | json | component="expo_push_gateway"
+# Errors only, everywhere
+{level=~"error|fatal"}
 
 # Trace a request
-{container="sugarradar-staging-sucrose"} | json | trace_id="<uuid>"
+{project="sugarradar-staging"} | json | trace_id="<uuid>"
 
 # Slow operations
-{container=~"sugarradar.*"} | json | duration_ms > 1000
+{project=~"sugarradar-.+"} | json | duration_ms > 1000
 
-# All projects
-{container=~"gitea.*"}
-{container=~"n8n.*"}
+# The Cloudflare Tunnel
+{project="host", service="cloudflared"}
 ```
 
 ---
@@ -788,6 +789,7 @@ CCTV analytics. The cameras and the connector are a separate stack, [MataJaga Si
 | `matajaga-staging-redis`        | `redis:8.8-alpine`                  | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
 | `matajaga-staging-dbgate`       | `dbgate/dbgate:7.1.9`               | `shared-network`, `matajaga-staging-internal` | 8302        | 256 MB | 0.5 |
 | `matajaga-staging-asynqmon`     | `hibiken/asynqmon:0.7.2`            | `shared-network`, `matajaga-staging-internal` | 8303        | 128 MB | 0.5 |
+| `matajaga-staging-postgres-exporter`, `matajaga-staging-redis-exporter` | see [Observability](#9-observability-docker-composeobservabilityyaml) | `shared-network`, `matajaga-staging-internal` | — | 64 MB each | 0.25 |
 
 `matajaga-staging-ollama` runs Qwen3-VL 8B, which suggests zones when a new camera connects. The first deploy downloads the Ollama image (3.5 GB) and the model (about 6 GB, kept in the volume `matajaga-staging-ollama-models`). It works only while a new camera is prepared, for some minutes on the CPU, so watch the temperature then. To turn it off, scale it to 0; cameras then open without suggestions.
 
@@ -856,9 +858,9 @@ When setting up from scratch, deploy in this order:
 6. Deploy **glances** (standalone `docker run`)
 7. Deploy **lajula.app**
 8. Deploy **n8n**
-9. Deploy **observability** (Loki + Grafana)
-10. Deploy **sugarradar-staging**
-11. Deploy **sugarradar-production**
-12. Deploy **sugarradar-gh-runner** (standalone `docker compose up -d` — not a Swarm stack)
-13. Deploy **beszel** (hub as Swarm stack; agent as standalone `docker run` — not a Swarm stack)
-14. Deploy **matajaga-staging**, then **matajaga-site**
+9. Deploy **sugarradar-staging**
+10. Deploy **sugarradar-production**
+11. Deploy **sugarradar-gh-runner** (standalone `docker compose up -d` — not a Swarm stack)
+12. Deploy **beszel** (hub as Swarm stack; agent as standalone `docker run` — not a Swarm stack)
+13. Deploy **matajaga-staging**, then **matajaga-site**
+14. Deploy **observability** last: it checks that everything above runs (see [`observability/README.md`](observability/README.md))

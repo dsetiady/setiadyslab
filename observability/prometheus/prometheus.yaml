@@ -1,0 +1,219 @@
+# Prometheus: what to measure and how often.
+# Adding a public page? Add it under `public`, or `access` when it is behind
+# Cloudflare Access. scripts/check.py compares this with cloudflare/routes.yaml.
+
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/inventory.yaml
+
+scrape_configs:
+  # --- The monitoring itself ---
+  - job_name: monitoring
+    static_configs:
+      - targets:
+          - localhost:9090
+          - observability-loki:3100
+          - observability-promtail:9080
+          - observability-promtail-journal:9080
+          - observability-blackbox:9115
+
+  # --- The host: CPU, memory, disk, temperature ---
+  - job_name: host
+    static_configs:
+      - targets: ['observability-node-exporter:9100']
+
+  # --- Every container ---
+  - job_name: containers
+    static_configs:
+      - targets: ['observability-cadvisor:8080']
+    metric_relabel_configs:
+      # Keep the containers and the host total ("/"), drop system cgroups.
+      - source_labels: [__name__, id, name]
+        regex: 'container_[^;]+;/.+;'
+        action: drop
+      # The same project and service labels as the logs in Loki.
+      - source_labels: [name]
+        regex: '(.+)'
+        target_label: project
+      - source_labels: [name]
+        regex: '(.+)'
+        target_label: service
+      - source_labels: [container_label_com_docker_compose_project]
+        regex: '(.+)'
+        target_label: project
+      - source_labels: [container_label_com_docker_compose_service]
+        regex: '(.+)'
+        target_label: service
+      - source_labels: [container_label_com_docker_stack_namespace]
+        regex: '(.+)'
+        target_label: project
+      - source_labels: [container_label_com_docker_swarm_service_name]
+        regex: '(?:[^_]+_)?(.+)'
+        target_label: service
+      - regex: 'container_label_.+|image'
+        action: labeldrop
+
+  # --- Pages, from the internet: DNS, Cloudflare, the tunnel and the app ---
+  - job_name: public
+    scrape_interval: 1m
+    scrape_timeout: 15s
+    metrics_path: /probe
+    params:
+      module: [https_public]
+    static_configs:
+      - targets: ['https://sucrose.sugarradar.com/api/health']
+        labels: {project: sugarradar-production, service: API, severity: urgent}
+      - targets: ['https://sugarradar.com']
+        labels: {project: sugarradar-production, service: Website, severity: urgent}
+      - targets: ['https://staging-sucrose.sugarradar.com/api/health']
+        labels: {project: sugarradar-staging, service: API, severity: normal}
+      - targets: ['https://staging-glucose.sugarradar.com']
+        labels: {project: sugarradar-staging, service: Website, severity: normal}
+      - targets: ['https://lajula.app']
+        labels: {project: lajuladotapp, service: Website, severity: urgent}
+      - targets: ['https://matajaga-staging.kodeku.app']
+        labels: {project: matajaga-staging, service: Website, severity: normal}
+      - targets: ['https://matajaga-staging-api.kodeku.app/api/health']
+        labels: {project: matajaga-staging, service: API, severity: normal}
+      - targets: ['https://matajaga-staging-storage.kodeku.app/health']
+        labels: {project: matajaga-staging, service: Video storage, severity: normal}
+      - targets: ['https://matajaga-staging-dbgate.kodeku.app']
+        labels: {project: matajaga-staging, service: DbGate, severity: normal}
+      - targets: ['https://n8n.setiady.com/healthz']
+        labels: {project: n8n, service: n8n, severity: normal}
+      - targets: ['https://gitea.setiady.com/api/healthz']
+        labels: {project: gitea, service: Gitea, severity: normal}
+      - targets: ['https://portainer.setiady.com/api/status']
+        labels: {project: portainer, service: Portainer, severity: normal}
+      - targets: ['https://beszel.setiady.com/api/health']
+        labels: {project: beszel, service: Beszel, severity: normal}
+      - targets: ['https://grafana.setiady.com/api/health']
+        labels: {project: observability, service: Grafana, severity: normal}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: observability-blackbox:9115
+
+  # --- Admin pages that must ask for a Cloudflare Access login ---
+  - job_name: access
+    scrape_interval: 1m
+    scrape_timeout: 15s
+    metrics_path: /probe
+    params:
+      module: [cloudflare_access]
+    static_configs:
+      - targets: ['https://mailpit.setiady.com']
+        labels: {project: mailpit, service: Mailpit, severity: normal}
+      - targets: ['https://glances.setiady.com']
+        labels: {project: glances, service: Glances, severity: normal}
+      - targets: ['https://staging-dbgate.sugarradar.com']
+        labels: {project: sugarradar-staging, service: DbGate, severity: normal}
+      - targets: ['https://staging-asynqmon.sugarradar.com']
+        labels: {project: sugarradar-staging, service: Asynqmon, severity: normal}
+      - targets: ['https://dbgate.sugarradar.com']
+        labels: {project: sugarradar-production, service: DbGate, severity: normal}
+      - targets: ['https://asynqmon.sugarradar.com']
+        labels: {project: sugarradar-production, service: Asynqmon, severity: normal}
+      - targets: ['https://matajaga-staging-asynqmon.kodeku.app']
+        labels: {project: matajaga-staging, service: Asynqmon, severity: normal}
+      - targets: ['https://matajaga-cctv.kodeku.app']
+        labels: {project: matajaga-site, service: Fake CCTV page, severity: normal}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: observability-blackbox:9115
+
+  # --- The same apps from inside. Up here but down in `public` means the
+  # --- problem is the internet connection, the tunnel or Cloudflare.
+  - job_name: internal
+    scrape_interval: 1m
+    scrape_timeout: 15s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ['http://sugarradar-production-sucrose:8080/api/health']
+        labels: {project: sugarradar-production, service: API, severity: normal}
+      - targets: ['http://sugarradar-production-glucose:80']
+        labels: {project: sugarradar-production, service: Website, severity: normal}
+      - targets: ['http://sugarradar-staging-sucrose:8080/api/health']
+        labels: {project: sugarradar-staging, service: API, severity: normal}
+      - targets: ['http://sugarradar-staging-glucose:80']
+        labels: {project: sugarradar-staging, service: Website, severity: normal}
+      - targets: ['http://lajuladotapp_app:80']
+        labels: {project: lajuladotapp, service: Website, severity: normal}
+      - targets: ['http://matajaga-staging-web:80']
+        labels: {project: matajaga-staging, service: Website, severity: normal}
+      - targets: ['http://matajaga-staging-api:8080/api/health']
+        labels: {project: matajaga-staging, service: API, severity: normal}
+      - targets: ['http://matajaga-staging-storage:9010/health']
+        labels: {project: matajaga-staging, service: Video storage, severity: normal}
+      - targets: ['http://n8n:5678/healthz']
+        labels: {project: n8n, service: n8n, severity: normal}
+      - targets: ['http://gitea:3000/api/healthz']
+        labels: {project: gitea, service: Gitea, severity: normal}
+      - targets: ['http://mailpit:8025/livez']
+        labels: {project: mailpit, service: Mailpit, severity: normal}
+      - targets: ['https://portainer:9443/api/status']
+        labels: {project: portainer, service: Portainer, severity: normal}
+      - targets: ['http://beszel:8090/api/health']
+        labels: {project: beszel, service: Beszel, severity: normal}
+      - targets: ['http://glances:61208']
+        labels: {project: glances, service: Glances, severity: normal}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: observability-blackbox:9115
+
+  # --- Databases, caches and job queues. Each exporter runs in the stack it
+  # --- measures. They are found by name, so a stack that is not deployed, or
+  # --- not yet updated, is not an error here; inventory.yaml covers that.
+  - job_name: postgres
+    dns_sd_configs:
+      - type: A
+        port: 9187
+        names:
+          - tasks.sugarradar-production-postgres-exporter
+          - tasks.sugarradar-staging-postgres-exporter
+          - tasks.matajaga-staging-postgres-exporter
+          - tasks.gitea-postgres-exporter
+          - tasks.n8n-postgres-exporter
+    relabel_configs: &by_name
+      - source_labels: [__meta_dns_name]
+        regex: 'tasks\.(.+)'
+        target_label: instance
+      - source_labels: [__meta_dns_name]
+        regex: 'tasks\.(.+)-(?:postgres-exporter|redis-exporter|asynqmon)'
+        target_label: project
+
+  - job_name: redis
+    dns_sd_configs:
+      - type: A
+        port: 9121
+        names:
+          - tasks.sugarradar-production-redis-exporter
+          - tasks.sugarradar-staging-redis-exporter
+          - tasks.matajaga-staging-redis-exporter
+    relabel_configs: *by_name
+
+  - job_name: queues
+    dns_sd_configs:
+      - type: A
+        port: 8080
+        names:
+          - tasks.sugarradar-production-asynqmon
+          - tasks.sugarradar-staging-asynqmon
+          - tasks.matajaga-staging-asynqmon
+    relabel_configs: *by_name
