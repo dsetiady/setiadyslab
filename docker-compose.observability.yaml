@@ -291,7 +291,7 @@ configs:
     name: observability_alerting_rules_apps_d8acbb67
     file: ./observability/grafana/alerting/rules-apps.yaml
   alerting_rules_monitoring:
-    name: observability_alerting_rules_monitoring_a0b59971
+    name: observability_alerting_rules_monitoring_bcd8aa34
     file: ./observability/grafana/alerting/rules-monitoring.yaml
 
 volumes:

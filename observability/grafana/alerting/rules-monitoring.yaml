@@ -47,7 +47,7 @@ groups:
     for: 0s
     annotations:
       summary: Always firing
-      description: This alert always fires. It pings healthchecks.io every 5 minutes. When the pings stop, healthchecks.io
+      description: This alert always fires. It pings healthchecks.io about every 6 minutes. When the pings stop, healthchecks.io
         sends the message, so a dead host, internet connection, Grafana or Prometheus is noticed too.
       dashboard: https://grafana.setiady.com/d/homelab-overview
     labels:

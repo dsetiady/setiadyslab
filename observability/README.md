@@ -16,12 +16,12 @@ Metrics, uptime checks, logs, dashboards and alerts for every project on the hom
 
 - **Urgent** (🔴): Telegram with sound, within a minute; repeated every 4 hours.
 - **Normal** (🟡): Telegram without sound, grouped, at most every 3 hours; repeated every day.
-- **Heartbeat**: Grafana pings healthchecks.io every 5 minutes. When the pings stop, healthchecks.io sends the message. This is the only alert that works when the host, its internet connection, Grafana or Prometheus is down.
+- **Heartbeat**: Grafana pings healthchecks.io about every 6 minutes. When the pings stop, healthchecks.io sends the message. This is the only alert that works when the host, its internet connection, Grafana or Prometheus is down.
 
 ## First deploy
 
 1. **Telegram.** Talk to `@BotFather`, send `/newbot`, keep the token. Send any message to your new bot, open `https://api.telegram.org/bot<token>/getUpdates` and copy `chat.id`. A group works too; its id starts with `-`.
-2. **healthchecks.io.** Create a check with period 5 minutes and grace 10 minutes. Connect its own notification (email, or its Telegram integration). Copy the ping address.
+2. **healthchecks.io.** Create a check with period 10 minutes and grace 5 minutes. Connect its own notification (email, or its Telegram integration). Copy the ping address.
 3. **On the host**, check that these exist:
 
    ```bash

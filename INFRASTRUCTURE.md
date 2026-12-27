@@ -713,7 +713,7 @@ Cloudflare route: `grafana.setiady.com` → `127.0.0.1:9001`
 | `GRAFANA_ADMIN_PASSWORD` | *(secret)*    | Set in Portainer         |
 | `TELEGRAM_BOT_TOKEN`     | *(secret)*    | From `@BotFather`        |
 | `TELEGRAM_CHAT_ID`       | `123456789`   | Where alerts are sent    |
-| `HEALTHCHECKS_PING_URL`  | `https://hc-ping.com/…` | Gets a ping every 5 minutes; healthchecks.io warns when they stop |
+| `HEALTHCHECKS_PING_URL`  | `https://hc-ping.com/…` | Gets a ping about every 6 minutes; healthchecks.io warns when they stop |
 
 #### Useful Queries (Grafana → Explore → Loki)
 
