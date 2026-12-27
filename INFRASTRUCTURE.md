@@ -775,11 +775,11 @@ CCTV analytics. The cameras and the connector are a separate stack, [MataJaga Si
 
 | Container                       | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network(s)                                    | Port (host) | Memory | CPU |
 |---------------------------------|-------------------------------------|-----------------------------------------------|-------------|--------|-----|
-| `matajaga-staging-api`          | `api:0.0.4`                         | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
-| `matajaga-staging-worker`       | `api-worker:0.0.4`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
-| `matajaga-staging-scheduler`    | `api-scheduler:0.0.4`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
-| `matajaga-staging-web`          | `web:0.0.4`                         | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
-| `matajaga-staging-vision`       | `vision:0.0.4`                      | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
+| `matajaga-staging-api`          | `api:0.0.5`                         | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
+| `matajaga-staging-worker`       | `api-worker:0.0.5`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
+| `matajaga-staging-scheduler`    | `api-scheduler:0.0.5`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
+| `matajaga-staging-web`          | `web:0.0.5`                         | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
+| `matajaga-staging-vision`       | `vision:0.0.5`                      | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
 | `matajaga-staging-ollama`       | `ollama/ollama:0.40.25`             | `matajaga-staging-internal`                   | —           | 10 GB  | 4.0 |
 | `matajaga-staging-ollama-init`  | `ollama/ollama:0.40.25` (runs once) | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
 | `matajaga-staging-storage-init` | `storage-init:0.0.2` (runs once)    | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
