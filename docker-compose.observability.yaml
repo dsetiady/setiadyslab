@@ -90,6 +90,9 @@ services:
   # Opens every page once a minute, from outside (public address) and inside.
   observability-blackbox:
     image: prom/blackbox-exporter:v0.30.0
+    # The internet provider's DNS drops many lookups when all the page checks run
+    # at once, and working pages then look down. Container names still resolve.
+    dns: ["1.1.1.1", "1.0.0.1"]
     command:
       - --config.file=/etc/blackbox/blackbox.yaml
     configs:
@@ -161,6 +164,8 @@ services:
 
   observability-grafana:
     image: grafana/grafana:11.0.0
+    # As for blackbox above: Grafana looks up Telegram to send the alerts.
+    dns: ["1.1.1.1", "1.0.0.1"]
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
