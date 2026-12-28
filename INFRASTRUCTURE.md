@@ -644,8 +644,9 @@ package figure and the throttle counters, not by average CPU%.
 Promtail asks Docker for the list of containers every `refresh_interval`
 (`observability/promtail/promtail.yaml`). With about 55 containers, each request makes
 `dockerd` and `containerd` work on about 6 cores at once for a moment. Measured on
-2026-12-28 at 5s: about 40% of everything the idle host did. It is 30s now, so the logs of
-a new container can start up to 30 seconds late.
+2026-12-28 at 5s: about 40% of everything the idle host did. It is 1m now, so the logs of
+a new container can start up to a minute late, and one that stops sooner may not be logged.
+Prometheus also measures once a minute (30s before), for the same reason.
 
 #### Related: health checks
 

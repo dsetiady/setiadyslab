@@ -68,7 +68,7 @@ services:
     image: ghcr.io/google/cadvisor:v0.62.0
     command:
       - --docker_only=true
-      - --housekeeping_interval=15s
+      - --housekeeping_interval=30s
       - --store_container_labels=false
       - --whitelisted_container_labels=com.docker.stack.namespace,com.docker.swarm.service.name,com.docker.compose.project,com.docker.compose.service
       # disk: measuring every container's files fills this container's memory limit.
@@ -233,7 +233,7 @@ services:
 # "only updates to Labels are allowed".
 configs:
   prometheus:
-    name: observability_prometheus_4dda7a25
+    name: observability_prometheus_31726480
     file: ./observability/prometheus/prometheus.yaml
   prometheus_inventory:
     name: observability_prometheus_inventory_cecbc1dc
@@ -245,13 +245,13 @@ configs:
     name: observability_loki_5d83b0b9
     file: ./observability/loki/loki.yaml
   promtail:
-    name: observability_promtail_80a89e73
+    name: observability_promtail_8e97cbda
     file: ./observability/promtail/promtail.yaml
   promtail_journal:
     name: observability_promtail_journal_07683bde
     file: ./observability/promtail/journal.yaml
   grafana_datasources:
-    name: observability_grafana_datasources_fae6832c
+    name: observability_grafana_datasources_5f020ee2
     file: ./observability/grafana/datasources/datasources.yaml
   grafana_dashboards:
     name: observability_grafana_dashboards_1bb38b0f
