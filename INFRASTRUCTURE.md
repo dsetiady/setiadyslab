@@ -647,6 +647,14 @@ Promtail asks Docker for the list of containers every `refresh_interval`
 2026-12-28 at 5s: about 40% of everything the idle host did. It is 30s now, so the logs of
 a new container can start up to 30 seconds late.
 
+#### Related: health checks
+
+Docker starts a new process in the container for every health check, which is a short
+burst of work. The Redis checks (every 5s) and Postgres checks (every 10s) added up to
+about one a second. They run every 30s now. A database that hangs is therefore noticed
+after about 90 seconds, and one that starts is reachable by name only after its first
+check, about 30 seconds in. Keep new health checks at 30s or slower.
+
 #### Related: promtail positions-file growth
 
 A runner crash loop is amplified by promtail. Its config uses `docker_sd_configs`, and
