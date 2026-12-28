@@ -32,3 +32,8 @@ scrape_configs:
       - source_labels: ['service']
         regex: 'cloudflared.*|docker|containerd|sshd?|sugarradar-gh-runner.*|kernel'
         action: keep
+    pipeline_stages:
+      # Written for every container each time its statistics are read, about 100
+      # a minute. The kernel's "max" is a valid value; this containerd can't read it.
+      - drop:
+          expression: 'unable to parse .+ as a uint from Cgroup file .+hugetlb'

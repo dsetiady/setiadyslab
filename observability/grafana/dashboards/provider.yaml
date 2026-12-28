@@ -10,6 +10,9 @@ providers:
     # The files in the repository are the only copy. Changes made on the page
     # can be tried out, but not saved.
     allowUiUpdates: false
+    # A changed dashboard restarts Grafana, which reads them all. In between the
+    # files cannot change, so don't read them every 10 seconds.
+    updateIntervalSeconds: 3600
     options:
       path: /var/lib/grafana/dashboards
       foldersFromFilesStructure: false
