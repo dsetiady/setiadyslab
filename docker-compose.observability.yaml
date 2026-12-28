@@ -176,6 +176,10 @@ services:
       # The alert rules save their state every minute. Without this each save
       # rewrites the database file several times: about 100 disk writes a second.
       - GF_DATABASE_WAL=true
+      # Grafana logs several lines for every alert rule it checks, and Loki then
+      # stores them. Warnings about the rules' own labels are not a problem.
+      - GF_LOG_LEVEL=warn
+      - GF_LOG_FILTERS=ngalert.state.manager:error
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/overview.json
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:?is not set in the stack environment}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:?is not set in the stack environment}
@@ -233,7 +237,7 @@ services:
 # "only updates to Labels are allowed".
 configs:
   prometheus:
-    name: observability_prometheus_31726480
+    name: observability_prometheus_c5b26e30
     file: ./observability/prometheus/prometheus.yaml
   prometheus_inventory:
     name: observability_prometheus_inventory_cecbc1dc
@@ -242,19 +246,19 @@ configs:
     name: observability_blackbox_888f853b
     file: ./observability/blackbox/blackbox.yaml
   loki:
-    name: observability_loki_5d83b0b9
+    name: observability_loki_b948e689
     file: ./observability/loki/loki.yaml
   promtail:
     name: observability_promtail_8e97cbda
     file: ./observability/promtail/promtail.yaml
   promtail_journal:
-    name: observability_promtail_journal_07683bde
+    name: observability_promtail_journal_135748cd
     file: ./observability/promtail/journal.yaml
   grafana_datasources:
     name: observability_grafana_datasources_5f020ee2
     file: ./observability/grafana/datasources/datasources.yaml
   grafana_dashboards:
-    name: observability_grafana_dashboards_1bb38b0f
+    name: observability_grafana_dashboards_1825c58a
     file: ./observability/grafana/dashboards/provider.yaml
   dashboard_overview:
     name: observability_dashboard_overview_4bca9531

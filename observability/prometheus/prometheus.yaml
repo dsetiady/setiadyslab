@@ -21,6 +21,11 @@ scrape_configs:
           - observability-promtail:9080
           - observability-promtail-journal:9080
           - observability-blackbox:9115
+    metric_relabel_configs:
+      # Only what the dashboards and alerts use; Loki alone has over 2,000 more.
+      - source_labels: [__name__]
+        regex: 'loki_distributor_lines_received_total|prometheus_tsdb_.+|process_.+'
+        action: keep
 
   # --- The host: CPU, memory, disk, temperature ---
   - job_name: host
@@ -35,6 +40,10 @@ scrape_configs:
       # Keep the containers and the host total ("/"), drop system cgroups.
       - source_labels: [__name__, id, name]
         regex: 'container_[^;]+;/.+;'
+        action: drop
+      # Not used by any dashboard or alert.
+      - source_labels: [__name__]
+        regex: 'container_(blkio|cpu_load|fs|memory_events|memory_failures|pressure|spec_cpu|tasks_state)_?.*'
         action: drop
       # The same project and service labels as the logs in Loki.
       - source_labels: [name]
@@ -197,6 +206,12 @@ scrape_configs:
       - source_labels: [__meta_dns_name]
         regex: 'tasks\.(.+)-(?:postgres-exporter|redis-exporter|asynqmon)'
         target_label: project
+    metric_relabel_configs:
+      # Numbers per table were over a third of everything stored, and nothing
+      # uses them. Remove them here when a dashboard needs one.
+      - source_labels: [__name__]
+        regex: 'pg_statio?_user_tables_.+|pg_locks_count|pg_scrape_collector_.+'
+        action: drop
 
   - job_name: redis
     dns_sd_configs:
@@ -207,6 +222,10 @@ scrape_configs:
           - tasks.sugarradar-staging-redis-exporter
           - tasks.matajaga-staging-redis-exporter
     relabel_configs: *by_name
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'redis_(commands_latencies_usec|latency_percentiles_usec|commands_duration|commands_rejected|commands_failed).*'
+        action: drop
 
   - job_name: queues
     dns_sd_configs:
