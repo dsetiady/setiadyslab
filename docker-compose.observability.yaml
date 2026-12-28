@@ -225,10 +225,10 @@ services:
 # "only updates to Labels are allowed".
 configs:
   prometheus:
-    name: observability_prometheus_c77902bd
+    name: observability_prometheus_4dda7a25
     file: ./observability/prometheus/prometheus.yaml
   prometheus_inventory:
-    name: observability_prometheus_inventory_dda620bd
+    name: observability_prometheus_inventory_146d0be7
     file: ./observability/prometheus/inventory.yaml
   blackbox:
     name: observability_blackbox_888f853b

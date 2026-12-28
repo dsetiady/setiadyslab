@@ -167,8 +167,6 @@ scrape_configs:
         labels: {project: portainer, service: Portainer, severity: normal}
       - targets: ['http://beszel:8090/api/health']
         labels: {project: beszel, service: Beszel, severity: normal}
-      - targets: ['http://glances:61208']
-        labels: {project: glances, service: Glances, severity: normal}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

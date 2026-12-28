@@ -65,5 +65,4 @@ groups:
       - {record: homelab:expected_service, expr: vector(1), labels: {project: observability, service: observability-cadvisor, severity: normal}}
       # Standalone containers, not in a Swarm stack.
       - {record: homelab:expected_service, expr: vector(1), labels: {project: beszel-agent, service: beszel-agent, severity: normal}}
-      - {record: homelab:expected_service, expr: vector(1), labels: {project: glances, service: glances, severity: normal}}
       - {record: homelab:expected_service, expr: vector(1), labels: {project: sugarradar-gh-runner, service: sugarradar-gh-runner, severity: normal}}
