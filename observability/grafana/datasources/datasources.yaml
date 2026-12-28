@@ -14,5 +14,5 @@ datasources:
     url: http://observability-prometheus:9090
     editable: false
     jsonData:
-      timeInterval: 30s
+      timeInterval: 1m
       httpMethod: POST

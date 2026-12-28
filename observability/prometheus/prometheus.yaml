@@ -3,8 +3,10 @@
 # Cloudflare Access. scripts/check.py compares this with cloudflare/routes.yaml.
 
 global:
-  scrape_interval: 30s
-  evaluation_interval: 30s
+  # Every round wakes all databases and exporters at once, which heats the NUC.
+  # The dashboards and alerts look at 5 minutes or more, so once a minute is enough.
+  scrape_interval: 1m
+  evaluation_interval: 1m
 
 rule_files:
   - /etc/prometheus/inventory.yaml
