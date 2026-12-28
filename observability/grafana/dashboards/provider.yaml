@@ -3,7 +3,8 @@ providers:
   - name: homelab
     orgId: 1
     folder: Homelab
-    folderUid: homelab
+    # No folderUid: the alert rules use this folder too and create it first on a
+    # new Grafana. With a fixed uid, Grafana then does not start.
     type: file
     disableDeletion: false
     # The files in the repository are the only copy. Changes made on the page
