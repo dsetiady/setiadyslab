@@ -71,7 +71,8 @@ services:
       - --housekeeping_interval=15s
       - --store_container_labels=false
       - --whitelisted_container_labels=com.docker.stack.namespace,com.docker.swarm.service.name,com.docker.compose.project,com.docker.compose.service
-      - --disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+      # disk: measuring every container's files fills this container's memory limit.
+      - --disable_metrics=advtcp,cpu_topology,cpuset,disk,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -224,10 +225,10 @@ services:
 # "only updates to Labels are allowed".
 configs:
   prometheus:
-    name: observability_prometheus_c77902bd
+    name: observability_prometheus_4dda7a25
     file: ./observability/prometheus/prometheus.yaml
   prometheus_inventory:
-    name: observability_prometheus_inventory_dda620bd
+    name: observability_prometheus_inventory_146d0be7
     file: ./observability/prometheus/inventory.yaml
   blackbox:
     name: observability_blackbox_888f853b
@@ -245,7 +246,7 @@ configs:
     name: observability_grafana_datasources_fae6832c
     file: ./observability/grafana/datasources/datasources.yaml
   grafana_dashboards:
-    name: observability_grafana_dashboards_f7cd08d0
+    name: observability_grafana_dashboards_1bb38b0f
     file: ./observability/grafana/dashboards/provider.yaml
   dashboard_overview:
     name: observability_dashboard_overview_4bca9531
@@ -279,19 +280,19 @@ configs:
     name: observability_alerting_templates_cf1526ad
     file: ./observability/grafana/alerting/templates.yaml
   alerting_rules_uptime:
-    name: observability_alerting_rules_uptime_08e4e8d2
+    name: observability_alerting_rules_uptime_f5595d4c
     file: ./observability/grafana/alerting/rules-uptime.yaml
   alerting_rules_host:
-    name: observability_alerting_rules_host_0e74e351
+    name: observability_alerting_rules_host_77b1241b
     file: ./observability/grafana/alerting/rules-host.yaml
   alerting_rules_data:
-    name: observability_alerting_rules_data_a2261e74
+    name: observability_alerting_rules_data_854ff178
     file: ./observability/grafana/alerting/rules-data.yaml
   alerting_rules_apps:
-    name: observability_alerting_rules_apps_d8acbb67
+    name: observability_alerting_rules_apps_ab64fdfd
     file: ./observability/grafana/alerting/rules-apps.yaml
   alerting_rules_monitoring:
-    name: observability_alerting_rules_monitoring_bcd8aa34
+    name: observability_alerting_rules_monitoring_aa677674
     file: ./observability/grafana/alerting/rules-monitoring.yaml
 
 volumes:

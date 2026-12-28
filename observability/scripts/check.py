@@ -30,7 +30,7 @@ STACK = ROOT / "docker-compose.observability.yaml"
 # Allowed to stop, or run once per deploy. Keep in step with inventory.yaml.
 OPTIONAL = {"matajaga-site-connector", "matajaga-staging-ollama-init", "matajaga-staging-storage-init"}
 # Standalone containers that no compose file in this repo describes.
-STANDALONE = {"beszel-agent", "glances"}
+STANDALONE = {"beszel-agent"}
 # No web page to open.
 NO_PAGE = {"ssh.setiady.com"}
 
