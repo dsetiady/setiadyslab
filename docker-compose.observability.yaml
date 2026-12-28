@@ -168,6 +168,9 @@ services:
       - GF_SERVER_ROOT_URL=https://grafana.setiady.com
       # Grafana's own numbers would be public at grafana.setiady.com/metrics.
       - GF_METRICS_ENABLED=false
+      # The alert rules save their state every minute. Without this each save
+      # rewrites the database file several times: about 100 disk writes a second.
+      - GF_DATABASE_WAL=true
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/overview.json
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:?is not set in the stack environment}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:?is not set in the stack environment}
