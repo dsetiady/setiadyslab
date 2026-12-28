@@ -763,7 +763,7 @@ Lightweight host + Docker monitoring — the glances replacement. The **hub** (w
 
 | Container      | Image                         | Network(s)       | Port (host)  | Deploy                   |
 |----------------|-------------------------------|------------------|--------------|--------------------------|
-| `beszel`       | `henrygd/beszel:0.18.7`       | `shared-network` | 9002         | Swarm stack              |
+| `beszel`       | `henrygd/beszel:0.21.2`       | `shared-network` | 9002         | Swarm stack              |
 | `beszel-agent` | `henrygd/beszel-agent:0.18.7` | host networking  | 45876 (host) | Standalone `docker run`  |
 
 #### Resource Limits
@@ -772,6 +772,9 @@ Lightweight host + Docker monitoring — the glances replacement. The **hub** (w
 |----------------|--------|-----|
 | `beszel`       | 256 MB | 0.5 |
 | `beszel-agent` | 128 MB | —   |
+
+**Leave the time range at 1 hour or longer.** The "1 minute" view asks Docker about every
+container once a second. On 2026-12-28 that took the NUC from about 60 °C to peaks of 101 °C.
 
 Cloudflare route: `beszel.setiady.com` → `127.0.0.1:9002`
 
