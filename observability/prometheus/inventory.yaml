@@ -36,7 +36,6 @@ groups:
       - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-scheduler, severity: normal}}
       - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-web, severity: normal}}
       - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-vision, severity: normal}}
-      - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-ollama, severity: normal}}
       - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-postgres, severity: normal}}
       - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-redis, severity: normal}}
       - {record: homelab:expected_service, expr: vector(1), labels: {project: matajaga-staging, service: matajaga-staging-storage, severity: normal}}

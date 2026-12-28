@@ -46,7 +46,7 @@ x-matajaga-api: &matajaga-api
 services:
   matajaga-staging-api:
     <<: *matajaga-api
-    image: localhost:3000/kodekudotapp/matajaga/api:0.0.6
+    image: localhost:3000/kodekudotapp/matajaga/api:0.0.7
     container_name: matajaga-staging-api
     ports:
       - "8300:8080"
@@ -58,7 +58,7 @@ services:
 
   matajaga-staging-worker:
     <<: *matajaga-api
-    image: localhost:3000/kodekudotapp/matajaga/api-worker:0.0.6
+    image: localhost:3000/kodekudotapp/matajaga/api-worker:0.0.7
     container_name: matajaga-staging-worker
     deploy:
       resources:
@@ -69,7 +69,7 @@ services:
   # Exactly one: a second one would run every scheduled task twice.
   matajaga-staging-scheduler:
     <<: *matajaga-api
-    image: localhost:3000/kodekudotapp/matajaga/api-scheduler:0.0.6
+    image: localhost:3000/kodekudotapp/matajaga/api-scheduler:0.0.7
     container_name: matajaga-staging-scheduler
     deploy:
       replicas: 1
@@ -79,7 +79,7 @@ services:
           cpus: "1.0"
 
   matajaga-staging-web:
-    image: localhost:3000/kodekudotapp/matajaga/web:0.0.6
+    image: localhost:3000/kodekudotapp/matajaga/web:0.0.7
     container_name: matajaga-staging-web
     restart: unless-stopped
     ports:
@@ -99,18 +99,16 @@ services:
 
   # AI worker: detects and tracks people in the recorded footage, on the CPU.
   matajaga-staging-vision:
-    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.6
+    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.7
     restart: unless-stopped
     environment:
       MJ_API_URL: http://matajaga-staging-api:8080/api
       MJ_WORKER_TOKEN: ${MATAJAGA_STAGING_VISION_WORKER_TOKEN:?is not set in the stack environment}
       # Keeps footage inside this machine instead of out through Cloudflare and back.
       MJ_STORAGE_URL: http://matajaga-staging-storage:9010
-      # Suggests zones for new cameras. Without it cameras open with none.
-      MJ_SUGGEST_URL: http://matajaga-staging-ollama:11434
-      MJ_SUGGEST_MODEL: qwen3-vl:8b-instruct
-      # The CPU limit of matajaga-staging-ollama below; keep the two equal.
-      MJ_SUGGEST_THREADS: "4"
+      # OpenRouter key: a model there suggests zones for new cameras. Without it
+      # cameras open with none.
+      MJ_SUGGEST_KEY: ${MATAJAGA_STAGING_ZONE_MODEL_KEY:-}
     volumes:
       - matajaga-staging-vision-models:/models
     depends_on:
@@ -123,47 +121,6 @@ services:
         limits:
           memory: 2G
           cpus: "6.0"
-
-  # Serves the vision model that suggests zones. Used once per new camera, for
-  # some minutes on the CPU; the model leaves memory after 5 idle minutes. It
-  # has no login, so it stays on the internal network only.
-  matajaga-staging-ollama:
-    image: ollama/ollama:0.40.25
-    restart: unless-stopped
-    environment:
-      OLLAMA_KEEP_ALIVE: 5m
-      OLLAMA_NUM_PARALLEL: "1"
-      OLLAMA_MAX_LOADED_MODELS: "1"
-    volumes:
-      - matajaga-staging-ollama-models:/root/.ollama
-    networks:
-      - matajaga-staging-internal
-    deploy:
-      replicas: 1
-      resources:
-        limits:
-          memory: 10G
-          cpus: "4.0"
-
-  # Runs once per deploy: downloads the model (about 6 GB the first time) into
-  # the volume above, then stays stopped.
-  matajaga-staging-ollama-init:
-    image: ollama/ollama:0.40.25
-    entrypoint: ["ollama", "pull", "qwen3-vl:8b-instruct"]
-    environment:
-      OLLAMA_HOST: http://matajaga-staging-ollama:11434
-    depends_on:
-      - matajaga-staging-ollama
-    networks:
-      - matajaga-staging-internal
-    deploy:
-      restart_policy:
-        condition: on-failure
-        delay: 10s
-      resources:
-        limits:
-          memory: 256M
-          cpus: "0.5"
 
   matajaga-staging-postgres:
     image: postgres:18-alpine
@@ -344,7 +301,6 @@ volumes:
   matajaga-staging-redis-data:
   matajaga-staging-storage-data:
   matajaga-staging-vision-models:
-  matajaga-staging-ollama-models:
 
 networks:
   shared-network:

@@ -111,7 +111,6 @@ Verify every route end to end (live tunnel config ↔ routes.yaml, origin, publi
 | 6379           | `sugarradar-production-redis`       | `sugarradar-production-internal` network |
 | 5432           | `matajaga-staging-postgres`   | `matajaga-staging-internal` network |
 | 6379           | `matajaga-staging-redis`      | `matajaga-staging-internal` network |
-| 11434          | `matajaga-staging-ollama`     | `matajaga-staging-internal` network |
 | 5432           | `gitea-db`                    | `gitea-internal` network      |
 | 5432           | `n8n-postgres`                | `n8n-internal` network        |
 
@@ -776,13 +775,11 @@ CCTV analytics. The cameras and the connector are a separate stack, [MataJaga Si
 
 | Container                       | Image (`localhost:3000/kodekudotapp/matajaga/…`) | Network(s)                                    | Port (host) | Memory | CPU |
 |---------------------------------|-------------------------------------|-----------------------------------------------|-------------|--------|-----|
-| `matajaga-staging-api`          | `api:0.0.6`                         | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
-| `matajaga-staging-worker`       | `api-worker:0.0.6`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
-| `matajaga-staging-scheduler`    | `api-scheduler:0.0.6`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
-| `matajaga-staging-web`          | `web:0.0.6`                         | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
-| `matajaga-staging-vision`       | `vision:0.0.6`                      | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
-| `matajaga-staging-ollama`       | `ollama/ollama:0.40.25`             | `matajaga-staging-internal`                   | —           | 10 GB  | 4.0 |
-| `matajaga-staging-ollama-init`  | `ollama/ollama:0.40.25` (runs once) | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
+| `matajaga-staging-api`          | `api:0.0.7`                         | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
+| `matajaga-staging-worker`       | `api-worker:0.0.7`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
+| `matajaga-staging-scheduler`    | `api-scheduler:0.0.7`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
+| `matajaga-staging-web`          | `web:0.0.7`                         | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
+| `matajaga-staging-vision`       | `vision:0.0.7`                      | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
 | `matajaga-staging-storage-init` | `storage-init:0.0.2` (runs once)    | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
 | `matajaga-staging-storage`      | `rustfs/rustfs:1.1.0`               | `shared-network`, `matajaga-staging-internal` | 8304        | 1 GB   | 2.0 |
 | `matajaga-staging-postgres`     | `postgres:18-alpine`                | `matajaga-staging-internal`                   | —           | 512 MB | 1.0 |
@@ -791,7 +788,7 @@ CCTV analytics. The cameras and the connector are a separate stack, [MataJaga Si
 | `matajaga-staging-asynqmon`     | `hibiken/asynqmon:0.7.2`            | `shared-network`, `matajaga-staging-internal` | 8303        | 128 MB | 0.5 |
 | `matajaga-staging-postgres-exporter`, `matajaga-staging-redis-exporter` | see [Observability](#9-observability-docker-composeobservabilityyaml) | `shared-network`, `matajaga-staging-internal` | — | 64 MB each | 0.25 |
 
-`matajaga-staging-ollama` runs Qwen3-VL 8B, which suggests zones when a new camera connects. The first deploy downloads the Ollama image (3.5 GB) and the model (about 6 GB, kept in the volume `matajaga-staging-ollama-models`). It works only while a new camera is prepared, for some minutes on the CPU, so watch the temperature then. To turn it off, scale it to 0; cameras then open without suggestions.
+`matajaga-staging-vision` suggests zones when a new camera connects. It sends two pictures of that camera to a model on OpenRouter, about $0.02 per camera, allowing only providers that keep nothing. Without `MATAJAGA_STAGING_ZONE_MODEL_KEY`, or with no credit left, cameras open without suggestions.
 
 #### Cloudflare Routes
 
@@ -816,6 +813,7 @@ asynqmon has no login of its own, so its route must keep `access: true`.
 | `MATAJAGA_STAGING_JWT_SECRET`, `MATAJAGA_STAGING_VISION_WORKER_TOKEN` | *(random, 64 characters)* | |
 | `MATAJAGA_STAGING_STORAGE_ACCESS_KEY`, `MATAJAGA_STAGING_STORAGE_SECRET_KEY` | *(random)* | |
 | `MATAJAGA_STAGING_DBGATE_LOGIN`, `MATAJAGA_STAGING_DBGATE_PASSWORD` | | The only login on the public dbgate page, so use a long random password |
+| `MATAJAGA_STAGING_ZONE_MODEL_KEY` | *(OpenRouter API key)* | Optional. Give the key a spending limit on OpenRouter |
 | `MATAJAGA_STAGING_FOOTAGE_RETENTION` | `6h` | About 28 GB per camera per day, so 6 hours of two cameras is about 14 GB |
 
 #### First Start
