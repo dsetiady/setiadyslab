@@ -716,6 +716,8 @@ Metrics, uptime checks, logs, dashboards and alerts for every project. The setti
 | `observability-grafana`          | `grafana/grafana:11.0.0`             | Dashboards and alerts | 9001 | 512 MB | 1.0 |
 
 Prometheus, blackbox and Grafana are on `shared-network` as well as `observability-internal`.
+Blackbox and Grafana look up public addresses with Cloudflare's DNS (`1.1.1.1`), because the
+internet provider's DNS drops lookups when all the page checks run at once.
 
 The database, Redis and queue numbers come from the stacks they belong to: `<stack>-postgres-exporter`, `<stack>-redis-exporter` (64 MB each, no host port) and Asynqmon's `/metrics`. They use the variables the stack already has.
 
