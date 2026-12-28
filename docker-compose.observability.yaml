@@ -73,6 +73,10 @@ services:
       - --whitelisted_container_labels=com.docker.stack.namespace,com.docker.swarm.service.name,com.docker.compose.project,com.docker.compose.service
       # disk: measuring every container's files fills this container's memory limit.
       - --disable_metrics=advtcp,cpu_topology,cpuset,disk,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+    # Its image checks itself every 30s with a new process. The alert "Container
+    # numbers are missing" already notices when it stops working.
+    healthcheck:
+      disable: true
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -237,7 +241,7 @@ services:
 # "only updates to Labels are allowed".
 configs:
   prometheus:
-    name: observability_prometheus_c5b26e30
+    name: observability_prometheus_5a018e33
     file: ./observability/prometheus/prometheus.yaml
   prometheus_inventory:
     name: observability_prometheus_inventory_cecbc1dc

@@ -210,7 +210,7 @@ scrape_configs:
       # Numbers per table were over a third of everything stored, and nothing
       # uses them. Remove them here when a dashboard needs one.
       - source_labels: [__name__]
-        regex: 'pg_statio?_user_tables_.+|pg_locks_count|pg_scrape_collector_.+'
+        regex: 'pg_stat(io)?_user_tables_.+|pg_locks_count|pg_scrape_collector_.+'
         action: drop
 
   - job_name: redis
