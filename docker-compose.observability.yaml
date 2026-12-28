@@ -228,7 +228,7 @@ configs:
     name: observability_prometheus_4dda7a25
     file: ./observability/prometheus/prometheus.yaml
   prometheus_inventory:
-    name: observability_prometheus_inventory_146d0be7
+    name: observability_prometheus_inventory_cecbc1dc
     file: ./observability/prometheus/inventory.yaml
   blackbox:
     name: observability_blackbox_888f853b
