@@ -237,7 +237,7 @@ configs:
     name: observability_loki_5d83b0b9
     file: ./observability/loki/loki.yaml
   promtail:
-    name: observability_promtail_b28d4316
+    name: observability_promtail_80a89e73
     file: ./observability/promtail/promtail.yaml
   promtail_journal:
     name: observability_promtail_journal_07683bde

@@ -639,6 +639,14 @@ Note the cores are an Intel Core Ultra 7 155H (ASUS NUC): `Package id 0` tracks 
 spot, so it reads well above the per-core average during bursty loads. Judge health by the
 package figure and the throttle counters, not by average CPU%.
 
+#### Related: how often promtail lists the containers
+
+Promtail asks Docker for the list of containers every `refresh_interval`
+(`observability/promtail/promtail.yaml`). With about 55 containers, each request makes
+`dockerd` and `containerd` work on about 6 cores at once for a moment. Measured on
+2026-12-28 at 5s: about 40% of everything the idle host did. It is 30s now, so the logs of
+a new container can start up to 30 seconds late.
+
 #### Related: promtail positions-file growth
 
 A runner crash loop is amplified by promtail. Its config uses `docker_sd_configs`, and

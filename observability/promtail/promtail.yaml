@@ -13,7 +13,9 @@ scrape_configs:
   - job_name: docker
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
-        refresh_interval: 5s
+        # Each refresh makes Docker inspect every container at once, on several
+        # cores: at 5s, the largest steady work on the idle NUC.
+        refresh_interval: 30s
     relabel_configs:
       # Full name, with the Swarm prefix and task id: stack_service.1.<task id>
       - source_labels: ['__meta_docker_container_name']
