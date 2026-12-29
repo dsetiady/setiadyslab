@@ -5,6 +5,7 @@ Docker Swarm homelab running on a single Intel NUC, managed via Portainer. All e
 ## Docs
 
 - [`INFRASTRUCTURE.md`](INFRASTRUCTURE.md) — Full stack reference: services, ports, networks, Cloudflare routes
+- [`RESOURCES.md`](RESOURCES.md) — What runs on the NUC and how much CPU, memory and disk each service uses
 
 ## Stacks
 

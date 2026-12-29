@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-Docker Swarm stack definitions for a single-node Intel NUC homelab. Most stacks are deployed via Portainer; a few (glances, sugarradar-gh-runner, the beszel agent) need privileges Swarm doesn't honor and run as standalone containers. See `INFRASTRUCTURE.md` for the full reference.
+Docker Swarm stack definitions for a single-node Intel NUC homelab. Most stacks are deployed via Portainer; a few (glances, sugarradar-gh-runner, the beszel agent) need privileges Swarm doesn't honor and run as standalone containers. See `INFRASTRUCTURE.md` for the full reference. `RESOURCES.md` lists what runs and how much each service uses; read its "Before adding a service" first.
 
 ## Key facts
 
@@ -82,6 +82,7 @@ Ports already in use on the host — do not reassign:
 Whenever a service is added, removed, or changed, update **all** of the following that are affected:
 
 - **`INFRASTRUCTURE.md`** — port glossary, stack service table, Cloudflare routes, env vars
+- **`RESOURCES.md`** — always, for every service added, changed or removed: its row (purpose, port, limit, volumes), the stack totals and the differences list; CPU and memory once it has run for a day (see its "How to update this")
 - **`CLAUDE.md`** — port ownership table, key facts if anything structural changed
 - **`README.md`** — stack list if a compose file was added or removed
 - **`observability/prometheus/inventory.yaml`** — if a service that must always run was added, removed or renamed; and `prometheus.yaml` for a public page. Then `./observability/scripts/check.py --fix`
