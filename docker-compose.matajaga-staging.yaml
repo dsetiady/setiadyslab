@@ -110,7 +110,7 @@ services:
       # cameras open with none.
       MJ_SUGGEST_KEY: ${MATAJAGA_STAGING_ZONE_MODEL_KEY:-}
       # CPU threads for one video. More finish it sooner but use more CPU in total.
-      MJ_THREADS: "6"
+      MJ_THREADS: "4"
     volumes:
       - matajaga-staging-vision-models:/models
     depends_on:
