@@ -99,7 +99,7 @@ services:
 
   # AI worker: detects and tracks people in the recorded footage, on the CPU.
   matajaga-staging-vision:
-    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.7
+    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.8
     restart: unless-stopped
     environment:
       MJ_API_URL: http://matajaga-staging-api:8080/api
