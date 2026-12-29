@@ -79,7 +79,7 @@ services:
           cpus: "1.0"
 
   matajaga-staging-web:
-    image: localhost:3000/kodekudotapp/matajaga/web:0.0.10
+    image: localhost:3000/kodekudotapp/matajaga/web:0.0.11
     container_name: matajaga-staging-web
     restart: unless-stopped
     ports:
@@ -99,7 +99,7 @@ services:
 
   # AI worker: detects and tracks people in the recorded footage, on the CPU.
   matajaga-staging-vision:
-    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.10
+    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.11
     restart: unless-stopped
     environment:
       MJ_API_URL: http://matajaga-staging-api:8080/api
