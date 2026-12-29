@@ -797,8 +797,8 @@ CCTV analytics. The cameras and the connector are a separate stack, [MataJaga Si
 | `matajaga-staging-api`          | `api:0.0.10`                        | `shared-network`, `matajaga-staging-internal` | 8300        | 512 MB | 2.0 |
 | `matajaga-staging-worker`       | `api-worker:0.0.7`                  | `shared-network`, `matajaga-staging-internal` | —           | 512 MB | 2.0 |
 | `matajaga-staging-scheduler`    | `api-scheduler:0.0.7`               | `shared-network`, `matajaga-staging-internal` | —           | 256 MB | 1.0 |
-| `matajaga-staging-web`          | `web:0.0.11`                        | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
-| `matajaga-staging-vision`       | `vision:0.0.11`                     | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
+| `matajaga-staging-web`          | `web:0.0.12`                        | `shared-network`, `matajaga-staging-internal` | 8301        | 256 MB | 0.5 |
+| `matajaga-staging-vision`       | `vision:0.0.12`                     | `matajaga-staging-internal`                   | —           | 2 GB   | 6.0 |
 | `matajaga-staging-storage-init` | `storage-init:0.0.2` (runs once)    | `matajaga-staging-internal`                   | —           | 256 MB | 0.5 |
 | `matajaga-staging-storage`      | `rustfs/rustfs:1.1.0`               | `shared-network`, `matajaga-staging-internal` | 8304        | 1 GB   | 2.0 |
 | `matajaga-staging-postgres`     | `postgres:18-alpine`                | `matajaga-staging-internal`                   | —           | 512 MB | 1.0 |
