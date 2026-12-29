@@ -46,7 +46,7 @@ x-matajaga-api: &matajaga-api
 services:
   matajaga-staging-api:
     <<: *matajaga-api
-    image: localhost:3000/kodekudotapp/matajaga/api:0.0.7
+    image: localhost:3000/kodekudotapp/matajaga/api:0.0.9
     container_name: matajaga-staging-api
     ports:
       - "8300:8080"
@@ -99,7 +99,7 @@ services:
 
   # AI worker: detects and tracks people in the recorded footage, on the CPU.
   matajaga-staging-vision:
-    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.8
+    image: localhost:3000/kodekudotapp/matajaga/vision:0.0.9
     restart: unless-stopped
     environment:
       MJ_API_URL: http://matajaga-staging-api:8080/api
@@ -109,6 +109,8 @@ services:
       # OpenRouter key: a model there suggests zones for new cameras. Without it
       # cameras open with none.
       MJ_SUGGEST_KEY: ${MATAJAGA_STAGING_ZONE_MODEL_KEY:-}
+      # CPU threads for one video. More finish it sooner but use more CPU in total.
+      MJ_THREADS: "6"
     volumes:
       - matajaga-staging-vision-models:/models
     depends_on:
